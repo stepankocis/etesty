@@ -1,0 +1,1213 @@
+{
+"RP0604205": [
+"rules.priority",
+"signs.lights"
+],
+"RP0604222": [
+"rules.driver"
+],
+"RP0604231": [
+"sit.railway-tram",
+"rules.special-vehicles"
+],
+"RP0604257": [
+"rules.special-vehicles"
+],
+"RP0604258": [
+"rules.signals",
+"rules.obstacle"
+],
+"RP0604291": [
+"rules.special-vehicles"
+],
+"RP0604298": [
+"rules.overtaking",
+"rules.special-vehicles"
+],
+"RP0604304": [
+"rules.signals"
+],
+"RP0604312": [
+"rules.signals",
+"rules.priority"
+],
+"RP0604313": [
+"rules.priority"
+],
+"RP0605025": [
+"sit.other",
+"rules.special-vehicles"
+],
+"RP0605031": [
+"law.license-docs",
+"law.license-groups"
+],
+"RP0605256": [
+"safe.motorcycle",
+"safe.weather"
+],
+"RP0605262": [
+"rules.traffic-control",
+"signs.police"
+],
+"RP0605263": [
+"rules.traffic-control",
+"signs.police"
+],
+"RP0605264": [
+"rules.transport",
+"rules.signals"
+],
+"RP0605266": [
+"rules.transport"
+],
+"RP0605267": [
+"rules.transport"
+],
+"RP0605269": [
+"rules.transport"
+],
+"RP0605289": [
+"rules.obstacle"
+],
+"RP0605297": [
+"rules.overtaking"
+],
+"RP0605318": [
+"signs.information",
+"rules.turning"
+],
+"RP0605328": [
+"rules.stopping",
+"rules.motorway"
+],
+"RP0605330": [
+"rules.signals",
+"rules.priority"
+],
+"RP0605332": [
+"rules.overtaking",
+"rules.pedestrians"
+],
+"RP0605333": [
+"rules.stopping",
+"rules.motorway"
+],
+"RP0605335": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0605336": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0605341": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0605346": [
+"rules.driver"
+],
+"RP0605349": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0605363": [
+"rules.driver"
+],
+"RP0605392": [
+"safe.vehicle-control"
+],
+"RP0605393": [
+"safe.vehicle-control"
+],
+"RP0605394": [
+"safe.vehicle-control"
+],
+"RP0605395": [
+"safe.vehicle-control"
+],
+"RP0605399": [
+"safe.vehicle-control"
+],
+"RP0605400": [
+"safe.heavy"
+],
+"RP0605405": [
+"safe.vehicle-control"
+],
+"RP0605408": [
+"safe.vehicle-control"
+],
+"RP0605411": [
+"safe.physics"
+],
+"RP0605429": [
+"safe.motorcycle",
+"rules.towing"
+],
+"RP0605430": [
+"safe.motorcycle",
+"rules.towing"
+],
+"RP0605431": [
+"safe.motorcycle",
+"rules.towing"
+],
+"RP0605441": [
+"safe.weather",
+"safe.physics"
+],
+"RP0605442": [
+"rules.stopping",
+"rules.motorway"
+],
+"RP0605444": [
+"safe.physics"
+],
+"RP0605448": [
+"safe.physics"
+],
+"RP0605487": [
+"rules.special-vehicles"
+],
+"RP0605494": [
+"rules.obstacle",
+"rules.operator"
+],
+"RP0605538": [
+"rules.lanes"
+],
+"RP0605558": [
+"rules.overtaking"
+],
+"RP0605559": [
+"rules.overtaking"
+],
+"RP0605566": [
+"rules.terms",
+"rules.priority"
+],
+"RP0606009": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606017": [
+"law.license-docs"
+],
+"RP0606040": [
+"law.license-docs"
+],
+"RP0606041": [
+"law.license-docs"
+],
+"RP0606042": [
+"law.points",
+"law.license-docs"
+],
+"RP0606052": [
+"rules.obstacle"
+],
+"RP0606063": [
+"rules.driver"
+],
+"RP0606065": [
+"rules.driver"
+],
+"RP0606068": [
+"rules.terms",
+"rules.special-vehicles"
+],
+"RP0606078": [
+"rules.pedestrians"
+],
+"RP0606081": [
+"rules.traffic-control",
+"signs.police"
+],
+"RP0606082": [
+"rules.driver"
+],
+"RP0606088": [
+"rules.driver"
+],
+"RP0606090": [
+"veh.inspection",
+"veh.combinations"
+],
+"RP0606112": [
+"rules.priority",
+"rules.pedestrians"
+],
+"RP0606113": [
+"rules.priority",
+"rules.pedestrians"
+],
+"RP0606114": [
+"rules.lanes"
+],
+"RP0606115": [
+"rules.signals",
+"rules.stopping"
+],
+"RP0606116": [
+"rules.lanes",
+"rules.overtaking"
+],
+"RP0606121": [
+"rules.railway",
+"signs.lights"
+],
+"RP0606122": [
+"rules.railway",
+"signs.lights"
+],
+"RP0606129": [
+"rules.lanes",
+"rules.special-vehicles"
+],
+"RP0606130": [
+"rules.overtaking",
+"rules.obstacle"
+],
+"RP0606135": [
+"rules.turning",
+"rules.signals"
+],
+"RP0606138": [
+"rules.driver"
+],
+"RP0606151": [
+"rules.special-vehicles"
+],
+"RP0606154": [
+"rules.special-vehicles"
+],
+"RP0606155": [
+"rules.special-vehicles"
+],
+"RP0606159": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606160": [
+"rules.pedestrians",
+"signs.lights"
+],
+"RP0606163": [
+"rules.railway",
+"signs.lights"
+],
+"RP0606168": [
+"rules.driver"
+],
+"RP0606171": [
+"rules.driver"
+],
+"RP0606173": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606175": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606176": [
+"rules.railway",
+"signs.lights"
+],
+"RP0606177": [
+"rules.traffic-control",
+"signs.police"
+],
+"RP0606178": [
+"rules.traffic-control",
+"signs.police"
+],
+"RP0606182": [
+"rules.stopping",
+"rules.motorway"
+],
+"RP0606186": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606196": [
+"rules.signals",
+"rules.priority"
+],
+"RP0606204": [
+"rules.driver"
+],
+"RP0606211": [
+"signs.prohibitory"
+],
+"RP0606212": [
+"rules.terms"
+],
+"RP0606213": [
+"rules.special-vehicles"
+],
+"RP0606218": [
+"safe.weather",
+"safe.heavy"
+],
+"RP0606219": [
+"signs.devices"
+],
+"RP0606220": [
+"safe.vehicle-control"
+],
+"RP0606228": [
+"rules.priority"
+],
+"RP0606229": [
+"rules.lanes"
+],
+"RP0606231": [
+"rules.lanes"
+],
+"RP0606232": [
+"rules.stopping"
+],
+"RP0606237": [
+"safe.distance"
+],
+"RP0606251": [
+"signs.priority",
+"rules.priority"
+],
+"RP0606258": [
+"safe.driver-state"
+],
+"RP0606259": [
+"signs.information",
+"rules.zones"
+],
+"RP0606260": [
+"signs.information",
+"rules.zones"
+],
+"RP0606261": [
+"signs.information",
+"rules.zones"
+],
+"RP0606262": [
+"signs.priority",
+"signs.mandatory"
+],
+"RP0606264": [
+"signs.information",
+"rules.speed"
+],
+"RP0606266": [
+"signs.mandatory"
+],
+"RP0606277": [
+"safe.defensive"
+],
+"RP0606293": [
+"safe.vehicle-control",
+"rules.motor-driver"
+],
+"RP0606304": [
+"signs.priority",
+"signs.lights"
+],
+"RP0606306": [
+"sit.other",
+"rules.stopping"
+],
+"RP0606309": [
+"rules.traffic-control",
+"signs.lights"
+],
+"RP0606313": [
+"rules.lanes"
+],
+"RP0606319": [
+"signs.priority",
+"rules.priority"
+],
+"RP0606323": [
+"safe.defensive",
+"safe.weather"
+],
+"RP0606330": [
+"safe.defensive"
+],
+"RP0606331": [
+"safe.vehicle-control"
+],
+"RP0606332": [
+"safe.heavy"
+],
+"RP0606337": [
+"signs.information",
+"rules.speed"
+],
+"RP0606347": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0606348": [
+"rules.driver"
+],
+"RP0606358": [
+"rules.pedestrians",
+"signs.lights"
+],
+"RP0606363": [
+"safe.defensive"
+],
+"RP0606369": [
+"veh.equipment",
+"law.roads"
+],
+"RP0606370": [
+"veh.equipment"
+],
+"RP0606378": [
+"veh.inspection"
+],
+"RP0606380": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP0606384": [
+"rules.special-vehicles"
+],
+"RP0606388": [
+"signs.prohibitory",
+"rules.stopping"
+],
+"RP0606397": [
+"veh.registration",
+"veh.combinations"
+],
+"RP0606398": [
+"veh.registration",
+"veh.combinations"
+],
+"RP0606399": [
+"safe.defensive",
+"rules.special-vehicles"
+],
+"RP0606412": [
+"safe.distance",
+"safe.weather"
+],
+"RP0606415": [
+"rules.terms"
+],
+"RP0606417": [
+"rules.motorway",
+"rules.turning"
+],
+"RP0606419": [
+"rules.towing",
+"rules.signals"
+],
+"RP0606423": [
+"safe.vehicle-control",
+"rules.special-vehicles"
+],
+"RP0606452": [
+"signs.prohibitory",
+"rules.stopping"
+],
+"RP0606453": [
+"signs.prohibitory",
+"rules.stopping"
+],
+"RP0804003": [
+"safe.driver-state",
+"law.professional"
+],
+"RP0808005": [
+"sit.other",
+"rules.lanes"
+],
+"RP0808007": [
+"sit.other",
+"rules.lanes"
+],
+"RP0808008": [
+"sit.intersection",
+"rules.special-vehicles"
+],
+"RP0808010": [
+"rules.lanes"
+],
+"RP0810001": [
+"safe.defensive",
+"rules.accident"
+],
+"RP0810002": [
+"safe.heavy"
+],
+"RP0811002": [
+"sit.pedestrians"
+],
+"RP0812003": [
+"signs.priority",
+"signs.mandatory"
+],
+"RP0812013": [
+"safe.vehicle-control"
+],
+"RP0812014": [
+"safe.vehicle-control"
+],
+"RP0904016": [
+"aid.injuries"
+],
+"RP1006004": [
+"rules.lanes"
+],
+"RP1007062": [
+"aid.cpr",
+"aid.unconscious"
+],
+"RP1008003": [
+"rules.terms"
+],
+"RP1008004": [
+"rules.terms"
+],
+"RP1008005": [
+"rules.terms"
+],
+"RP1008006": [
+"rules.terms"
+],
+"RP1008028": [
+"rules.terms"
+],
+"RP1008029": [
+"rules.terms"
+],
+"RP1008030": [
+"rules.terms"
+],
+"RP1008031": [
+"rules.terms",
+"rules.cyclists"
+],
+"RP1008032": [
+"rules.terms"
+],
+"RP1008033": [
+"rules.terms"
+],
+"RP1011003": [
+"sit.intersection",
+"rules.priority"
+],
+"RP1102002": [
+"aid.cpr"
+],
+"RP1102009": [
+"aid.cpr"
+],
+"RP1102010": [
+"aid.cpr",
+"aid.unconscious"
+],
+"RP1102011": [
+"aid.cpr"
+],
+"RP1102019": [
+"aid.injuries"
+],
+"RP1102024": [
+"aid.scene"
+],
+"RP1102026": [
+"aid.injuries"
+],
+"RP1107001": [
+"rules.transport"
+],
+"RP1107003": [
+"rules.lanes"
+],
+"RP1108001": [
+"law.points"
+],
+"RP1108002": [
+"law.points"
+],
+"RP1108007": [
+"rules.terms"
+],
+"RP1108009": [
+"rules.terms"
+],
+"RP1108013": [
+"rules.turning",
+"rules.pedestrians"
+],
+"RP1108015": [
+"rules.pedestrians",
+"rules.special-vehicles"
+],
+"RP1108019": [
+"rules.overtaking",
+"rules.pedestrians"
+],
+"RP1108020": [
+"rules.overtaking",
+"rules.pedestrians"
+],
+"RP1108024": [
+"rules.terms"
+],
+"RP1108026": [
+"law.points"
+],
+"RP1108027": [
+"law.points"
+],
+"RP1108028": [
+"law.points",
+"law.license-docs"
+],
+"RP1108031": [
+"law.points"
+],
+"RP1309001": [
+"aid.cpr"
+],
+"RP1401009": [
+"rules.pedestrians",
+"rules.terms"
+],
+"RP1401012": [
+"rules.pedestrians",
+"rules.terms"
+],
+"RP1401014": [
+"signs.warning",
+"rules.priority"
+],
+"RP1401020": [
+"rules.transport"
+],
+"RP1401023": [
+"rules.driver"
+],
+"RP1401031": [
+"rules.operator",
+"rules.terms"
+],
+"RP1401034": [
+"signs.warning",
+"rules.priority"
+],
+"RP1401037": [
+"signs.warning",
+"rules.priority"
+],
+"RP1401050": [
+"signs.warning",
+"signs.lights"
+],
+"RP1401058": [
+"signs.warning",
+"rules.pedestrians"
+],
+"RP1401110": [
+"signs.warning",
+"signs.lights"
+],
+"RP1401113": [
+"rules.speed",
+"rules.motorway"
+],
+"RP1401128": [
+"signs.warning",
+"signs.lights"
+],
+"RP1401139": [
+"signs.mandatory"
+],
+"RP1401157": [
+"signs.prohibitory"
+],
+"RP1401158": [
+"rules.driver"
+],
+"RP1512002": [
+"signs.priority",
+"rules.priority"
+],
+"RP1601004": [
+"signs.warning"
+],
+"RP1601011": [
+"signs.warning"
+],
+"RP1601012": [
+"signs.priority",
+"rules.priority"
+],
+"RP1601017": [
+"signs.mandatory",
+"rules.speed"
+],
+"RP2110001": [
+"rules.driver"
+],
+"RP2110005": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2110011": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2110013": [
+"sit.intersection",
+"rules.priority"
+],
+"RP2110014": [
+"rules.driver"
+],
+"RP2110018": [
+"signs.information",
+"rules.speed"
+],
+"RP2110020": [
+"signs.markings",
+"rules.cyclists"
+],
+"RP2110022": [
+"signs.information",
+"rules.cyclists"
+],
+"RP2110023": [
+"sit.intersection",
+"rules.priority"
+],
+"RP2110025": [
+"rules.signals",
+"rules.priority"
+],
+"RP2110027": [
+"signs.markings",
+"rules.stopping"
+],
+"RP2110030": [
+"sit.intersection",
+"rules.priority"
+],
+"RP2110031": [
+"signs.additional",
+"rules.cyclists"
+],
+"RP2110034": [
+"signs.mandatory",
+"rules.motor-driver"
+],
+"RP2110035": [
+"rules.motor-driver",
+"veh.equipment"
+],
+"RP2202005": [
+"signs.additional",
+"signs.prohibitory"
+],
+"RP2202008": [
+"signs.priority"
+],
+"RP2202010": [
+"safe.defensive"
+],
+"RP2202012": [
+"rules.pedestrians",
+"signs.lights"
+],
+"RP2202018": [
+"sit.intersection",
+"rules.priority"
+],
+"RP2202020": [
+"signs.prohibitory",
+"rules.turning"
+],
+"RP2202022": [
+"signs.prohibitory",
+"rules.turning"
+],
+"RP2202023": [
+"signs.prohibitory",
+"rules.turning"
+],
+"RP2202024": [
+"signs.information",
+"rules.pedestrians"
+],
+"RP2202026": [
+"law.points",
+"veh.registration"
+],
+"RP2202027": [
+"rules.overtaking",
+"rules.signals"
+],
+"RP2202035": [
+"safe.defensive",
+"rules.special-vehicles"
+],
+"RP2202036": [
+"rules.cyclists",
+"rules.pedestrians"
+],
+"RP2205001": [
+"sit.other",
+"rules.motorway"
+],
+"RP2205003": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2205004": [
+"sit.other",
+"safe.defensive"
+],
+"RP2205007": [
+"signs.markings"
+],
+"RP2205008": [
+"rules.signals",
+"rules.stopping"
+],
+"RP2205009": [
+"signs.information",
+"rules.lanes"
+],
+"RP2205013": [
+"signs.warning",
+"rules.priority"
+],
+"RP2205014": [
+"signs.police",
+"rules.pedestrians"
+],
+"RP2205015": [
+"rules.motor-driver",
+"rules.transport"
+],
+"RP2205024": [
+"rules.pedestrians"
+],
+"RP2205025": [
+"signs.lights",
+"rules.railway"
+],
+"RP2205027": [
+"signs.devices"
+],
+"RP2205032": [
+"signs.information",
+"rules.speed"
+],
+"RP2210002": [
+"sit.other",
+"safe.weather"
+],
+"RP2210003": [
+"sit.intersection",
+"rules.zones"
+],
+"RP2210004": [
+"sit.other",
+"signs.devices"
+],
+"RP2210005": [
+"sit.other",
+"safe.weather"
+],
+"RP2210006": [
+"sit.railway-tram",
+"rules.special-vehicles"
+],
+"RP2210010": [
+"sit.other",
+"rules.turning"
+],
+"RP2210011": [
+"sit.other",
+"safe.distance"
+],
+"RP2210014": [
+"safe.distance",
+"safe.heavy"
+],
+"RP2210018": [
+"safe.driver-state"
+],
+"RP2210020": [
+"safe.driver-state"
+],
+"RP2210021": [
+"safe.driver-state"
+],
+"RP2210023": [
+"safe.driver-state"
+],
+"RP2210024": [
+"safe.driver-state"
+],
+"RP2210025": [
+"safe.driver-state"
+],
+"RP2210030": [
+"safe.vehicle-control"
+],
+"RP2210035": [
+"signs.warning",
+"rules.priority"
+],
+"RP2210038": [
+"safe.vehicle-control"
+],
+"RP2210040": [
+"safe.driver-state"
+],
+"RP2210041": [
+"safe.driver-state"
+],
+"RP2303001": [
+"sit.other",
+"rules.turning"
+],
+"RP2303002": [
+"sit.other",
+"rules.special-vehicles"
+],
+"RP2303003": [
+"sit.other",
+"rules.turning"
+],
+"RP2303005": [
+"signs.devices"
+],
+"RP2303008": [
+"rules.driver"
+],
+"RP2303009": [
+"rules.driver"
+],
+"RP2303017": [
+"rules.driver"
+],
+"RP2303022": [
+"signs.prohibitory"
+],
+"RP2303024": [
+"rules.transport",
+"law.roads"
+],
+"RP2303026": [
+"rules.motor-driver",
+"rules.transport"
+],
+"RP2303027": [
+"rules.motor-driver",
+"rules.transport"
+],
+"RP2303028": [
+"rules.driver"
+],
+"RP2303029": [
+"rules.motor-driver",
+"rules.transport"
+],
+"RP2303030": [
+"safe.vehicle-control",
+"rules.motor-driver"
+],
+"RP2303032": [
+"safe.vehicle-control"
+],
+"RP2306023": [
+"rules.cyclists"
+],
+"RP2306024": [
+"rules.pedestrians",
+"rules.cyclists"
+],
+"RP2306027": [
+"rules.cyclists",
+"rules.signals"
+],
+"RP2306030": [
+"safe.defensive",
+"rules.overtaking"
+],
+"RP2306031": [
+"rules.cyclists",
+"rules.overtaking"
+],
+"RP2306036": [
+"rules.overtaking",
+"rules.cyclists"
+],
+"RP2306046": [
+"safe.heavy",
+"safe.weather"
+],
+"RP2403002": [
+"veh.equipment",
+"law.license-groups"
+],
+"RP2403003": [
+"rules.overtaking",
+"rules.cyclists"
+],
+"RP2403005": [
+"rules.driver"
+],
+"RP2403009": [
+"safe.vehicle-control"
+],
+"RP2403010": [
+"safe.vehicle-control"
+],
+"RP2403011": [
+"safe.vehicle-control"
+],
+"RP2403012": [
+"safe.vehicle-control"
+],
+"RP2403013": [
+"safe.vehicle-control"
+],
+"RP2403014": [
+"safe.vehicle-control"
+],
+"RP2403017": [
+"law.points",
+"law.professional"
+],
+"RP2403018": [
+"rules.driver"
+],
+"RP2403019": [
+"rules.driver"
+],
+"RP2403020": [
+"rules.driver"
+],
+"RP2403027": [
+"signs.information",
+"rules.speed"
+],
+"RP2403029": [
+"rules.driver"
+],
+"RP2403031": [
+"rules.driver"
+],
+"RP2403032": [
+"rules.driver"
+],
+"RP2403034": [
+"rules.driver"
+],
+"RP2403036": [
+"sit.other",
+"rules.lanes"
+],
+"RP2403037": [
+"sit.other",
+"rules.lanes"
+],
+"RP2403039": [
+"sit.other",
+"safe.distance"
+],
+"RP2403040": [
+"sit.other",
+"safe.distance"
+],
+"RP2407002": [
+"sit.pedestrians",
+"rules.cyclists"
+],
+"RP2407005": [
+"sit.other",
+"rules.turning"
+],
+"RP2407006": [
+"sit.other",
+"rules.signals"
+],
+"RP2407009": [
+"sit.other",
+"rules.turning"
+],
+"RP2407012": [
+"signs.devices",
+"rules.priority"
+],
+"RP2407015": [
+"signs.additional",
+"signs.prohibitory"
+],
+"RP2407016": [
+"signs.additional",
+"signs.prohibitory"
+],
+"RP2407019": [
+"rules.traffic-control",
+"signs.prohibitory"
+],
+"RP2407021": [
+"signs.priority"
+],
+"RP2407029": [
+"rules.overtaking",
+"rules.signals"
+],
+"RP2407033": [
+"signs.additional",
+"signs.prohibitory"
+],
+"RP2407034": [
+"rules.priority",
+"signs.lights"
+],
+"RP2407038": [
+"rules.transport",
+"law.roads"
+],
+"RP2509009": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2509011": [
+"sit.other"
+],
+"RP2509015": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2509017": [
+"sit.overtaking",
+"rules.stopping"
+],
+"RP2509018": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2509021": [
+"sit.overtaking",
+"rules.cyclists"
+],
+"RP2509027": [
+"sit.other"
+]
+}

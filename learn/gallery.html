@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Učení – galerie (vývoj)</title>
+  <script>
+    /* Motiv: uložená volba, jinak podle systému. Běží před CSS, aby stránka neproblikla. */
+    (function () {
+      var d = document.documentElement, t = null, mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = null;
+      function apply() { d.setAttribute("data-theme", t || (mq && mq.matches ? "dark" : "light")); }
+      apply();
+      if (mq && mq.addEventListener) mq.addEventListener("change", function () { if (!t) apply(); });
+      window.Theme = {
+        get: function () { return d.getAttribute("data-theme"); },
+        set: function (v) { t = v; try { localStorage.setItem("theme", v); } catch (e) {} apply(); }
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="learn.css">
+  <link rel="stylesheet" href="css/signs.css">
+  <link rel="stylesheet" href="css/signals.css">
+  <link rel="stylesheet" href="css/intersection.css">
+  <link rel="stylesheet" href="css/safe.css">
+  <link rel="stylesheet" href="css/rules-a.css">
+  <link rel="stylesheet" href="css/rules-b.css">
+  <link rel="stylesheet" href="css/misc.css">
+  <style>
+    body { display: block; }
+    .gal { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .gal h2 { margin: 28px 0 6px; font-size: 1rem; color: var(--muted); font-family: var(--mono); }
+    [data-theme="dark"] { color-scheme: dark; }
+  </style>
+</head>
+<body>
+  <!-- Vývojová stránka. Parametry:
+       ?w=jmeno-widgetu        jen jeden widget (lze víc: ?w=a,b)
+       &opts={"cats":["B"]}    volby widgetu jako JSON (URL-enkódované)
+       ?topic=rules.speed      vykreslí obsah tématu bez aplikace
+       ?scope=rules            všechna témata okruhu za sebou
+       ?signs=1                všechny registrované značky (?signs=A pro kategorii podle prefixu kódu)
+       ?gfx=1                  ukázka sdílené grafiky (Gfx)
+       bez parametru            všechny widgety
+       &dark=1                 tmavý režim (simulace přes třídu – pro screenshoty použijte --force-dark-mode) -->
+  <main class="gal" id="gal"></main>
+  <script src="../data.js"></script>
+  <script src="../logic.js"></script>
+  <script src="taxonomy.js"></script>
+  <script src="core.js"></script>
+  <script src="gfx.js"></script>
+  <script src="signs-lib.js"></script>
+  <script src="signs-data.js"></script>
+  <script src="rightofway.js"></script>
+  <script src="tags.js"></script>
+  <script src="widgets/signs.js"></script>
+  <script src="widgets/signals.js"></script>
+  <script src="widgets/intersection.js"></script>
+  <script src="widgets/safe.js"></script>
+  <script src="widgets/rules-a.js"></script>
+  <script src="widgets/rules-b.js"></script>
+  <script src="widgets/misc.js"></script>
+  <script src="content/signs.js"></script>
+  <script src="content/signals.js"></script>
+  <script src="content/situations.js"></script>
+  <script src="content/safe.js"></script>
+  <script src="content/rules-a.js"></script>
+  <script src="content/rules-b.js"></script>
+  <script src="content/misc.js"></script>
+  <script>
+  (function () {
+    var L = window.Learn, h = L.h, gal = document.getElementById("gal");
+    var P = new URLSearchParams(location.search);
+    var Q = window.QUESTIONS || [];
+    var ctx = {
+      h: L.h, s: L.s, gfx: window.Gfx, learn: L, logic: window.EtLogic, group: "B", stats: {},
+      questions: Q.filter(function (q) { return q.cats.indexOf("B") !== -1; }),
+      topicQuestions: function (id) { return L.questionsForTopic(Q, id); },
+      practice: function (list, title) { alert("practice: " + title + " (" + list.length + ")"); },
+      openTopic: function (id) { location.search = "?topic=" + id; },
+      media: function (m) { var i = document.createElement(m.t === "video" ? "video" : "img"); i.src = "../media/" + m.f; i.style.maxWidth = "100%"; i.controls = true; return i; },
+      questionCard: function (q) { return h("div", { class: "card", text: q.text }); },
+      renderExamples: function (el, n) { el.appendChild(h("div", { class: "lb-error", text: "[" + n + " ukázkových otázek – v aplikaci]" })); }
+    };
+    function block(title, b) {
+      gal.appendChild(h("h2", { text: title }));
+      var box = h("div"); gal.appendChild(box);
+      L.renderBlocks(box, [b], ctx);
+    }
+    function topic(id) {
+      var t = L.topicById(id), c = L.content[id];
+      gal.appendChild(h("h1", { text: (t ? t.title : id) }));
+      if (!c) { gal.appendChild(h("p", { class: "lb-error", text: "Bez obsahu: " + id })); return; }
+      gal.appendChild(h("p", { class: "topic-summary", html: c.summary || "" }));
+      if (c.laws) gal.appendChild(h("div", { class: "topic-laws" }, c.laws.map(function (x) { return h("span", { class: "law-chip", text: x }); })));
+      var body = h("div", { class: "topic-body" }); gal.appendChild(body);
+      L.renderBlocks(body, c.blocks, ctx);
+    }
+    if (P.get("topic")) topic(P.get("topic"));
+    else if (P.get("scope")) L.taxonomy.topics.filter(function (t) { return t.scopeKey === P.get("scope"); }).forEach(function (t) { topic(t.id); });
+    else if (P.get("signs")) {
+      var pref = P.get("signs") === "1" ? "" : P.get("signs");
+      var codes = Object.keys(L.signs).filter(function (c) { return c.indexOf(pref) === 0; });
+      gal.appendChild(h("h1", { text: codes.length + " značek" }));
+      block("signs", { t: "signs", codes: codes, size: Number(P.get("size")) || 80 });
+    } else if (P.get("gfx")) {
+      var G = window.Gfx, svg = G.svg(400, 400);
+      svg.appendChild(G.crossroad({ crossings: { s: true }, stop: { e: true }, tramNS: true }));
+      svg.appendChild(G.car({ x: 220, y: 330, color: G.COLORS.me, label: 1, blink: "left" }));
+      svg.appendChild(G.car({ x: 330, y: 180, angle: -90, color: G.COLORS.blue, label: 2 }));
+      svg.appendChild(G.truck({ x: 70, y: 222, angle: 90, label: 3 }));
+      svg.appendChild(G.bike({ x: 180, y: 60, angle: 180, label: 4 }));
+      svg.appendChild(G.pedestrian({ x: 160, y: 300, cane: true }));
+      svg.appendChild(G.route("M220 300 C220 230 200 222 120 222", { color: "#e8742a" }));
+      gal.appendChild(h("div", { class: "w-stage", style: "max-width:420px" }, svg));
+    } else {
+      var names = P.get("w") ? P.get("w").split(",") : Object.keys(L.widgets);
+      if (!names.length) gal.appendChild(h("p", { text: "Žádné widgety zatím nejsou registrované." }));
+      var opts = {};
+      if (P.get("opts")) { try { opts = JSON.parse(P.get("opts")); } catch (e) { gal.appendChild(h("p", { class: "lb-error", text: "Neplatné opts: " + e.message })); } }
+      names.forEach(function (n) { block(n, { t: "widget", name: n, opts: opts }); });
+    }
+  })();
+  </script>
+</body>
+</html>

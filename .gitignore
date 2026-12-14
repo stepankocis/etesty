@@ -1,0 +1,10 @@
+# Build output (CI rebuilds it)
+dist/
+dist.tmp/
+*.gz
+*.br
+
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store

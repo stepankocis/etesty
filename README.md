@@ -1,0 +1,116 @@
+# Testy nanečisto – offline
+
+Offline practice site for the Czech driving-licence theory test. Plain HTML, CSS and JS. It needs no server, no internet and no build tools beyond one Python script. This is a personal study tool, not the official test.
+
+## How to run
+
+1. Put `questions.json` in this folder. A new version just replaces the old one.
+2. Build the data file:
+
+   ```sh
+   python3 build_data.py
+   ```
+
+   This writes `data.js` (`window.QUESTIONS = [...]`). A browser can't load a local JSON file with `fetch()` under `file://`, so the data goes in as a normal script instead. Rerun the script after every change to `questions.json`.
+3. Open `index.html` directly from disk by double-clicking it. Nothing else is needed.
+
+## Images and videos
+
+`media/` holds 486 files: 163 videos and 323 images (about 336 MB in total). They are already optimized:
+
+- images are AVIF, with transparent signs keeping their transparency;
+- videos are H.264 720p and their audio tracks (all silent) were removed; the index (`moov`) sits at the start of each file ("faststart"), so a video starts playing over HTTP before it has fully downloaded;
+- identical files that appeared under several names are stored once.
+
+`data.js` uses these names. `media_map.json` maps the original names from `questions.json` (for example `Q_W_5599.png`) to the optimized files (`Q_W_5599.avif`), and `build_data.py` applies the map automatically. Names that aren't in the map are used as they are.
+
+If a file is missing, the question shows a neat placeholder with the file name ("Obrázek není k dispozici"), and you can still answer it as usual.
+
+## Deployment
+
+The folder above is the development version: it opens from disk and loads 35 separate files. For a web server, build the optimized version:
+
+```sh
+python3 tools/build_dist.py            # writes dist/
+python3 tools/build_dist.py --precompress   # also writes .gz/.br next to text files (nginx, Caddy)
+```
+
+Then upload the **contents** of `dist/` (about 340 MB, mostly `media/`). The build doesn't change any source file. It needs Python 3 and, optionally, `ffprobe` (image sizes) and `esbuild` or `npx` (minification). Without them it still works, just with less optimization. What the build does:
+
+- **5 requests instead of 35** on the first visit. That's about 130 kB with brotli or 185 kB with gzip, down from about 490 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) the home screen is usable after 1.5 s instead of 3.5 s. Styles go into one file. Scripts become `data` (the questions) and `app`. Both are `defer` in `<head>`, so they download while the page is parsed.
+- The **Učení** widgets and text (about 180 kB compressed, ~85 % of the code) go in a separate `learn` file. It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
+- The questions are stored as UTF-8 instead of `\uXXXX` escapes (−20 % raw). Images get `width` and `height`, so the page doesn't jump while they load.
+- Only media the questions actually reference are copied (as hardlinks when possible).
+- File names in `assets/` contain a content hash. They can be cached forever, and every rebuild changes the names, so visitors never get a stale mix.
+- The build writes `_headers` (Netlify, Cloudflare Pages) and `.htaccess` (Apache). They set the cache policy (`index.html` is always revalidated, `assets/` is immutable, `media/` is cached for 30 days) and the security headers (CSP, `nosniff`, no framing). The CSP allows the inline theme script through its hash, which the build recomputes every time.
+
+Two things can silently switch the headers off or break them:
+
+- **Apache:** `.htaccess` takes effect only when the host allows it (`AllowOverride`) and has `mod_headers` enabled. Without that, the site still works but sends no cache or security headers. Check with `curl -I https://…/index.html`.
+- **Cloudflare:** turn off features that inject their own scripts into the page (Rocket Loader, Email Address Obfuscation, automatic Web Analytics injection). The CSP blocks those scripts, and Rocket Loader would also delay the page.
+
+Rebuild after every change to the code, `questions.json` or `media/`. `dist/` is generated, so don't edit it by hand.
+
+**nginx** (not covered by the generated files):
+
+```nginx
+root /srv/etesty;              # contents of dist/
+include mime.types;
+types { image/avif avif; }     # older nginx mime.types lack AVIF; with nosniff the image would not show
+gzip on; gzip_types text/css text/javascript application/javascript image/svg+xml;
+gzip_static on;                # uses .gz files from --precompress
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy strict-origin-when-cross-origin always;
+add_header X-Frame-Options DENY always;
+# Content-Security-Policy: copy the value from dist/_headers (it changes when the inline script changes)
+location = /index.html { add_header Cache-Control "no-cache"; }
+location = /           { add_header Cache-Control "no-cache"; }
+location /assets/      { add_header Cache-Control "public, max-age=31536000, immutable"; }
+location /media/       { add_header Cache-Control "public, max-age=2592000"; }
+```
+
+(In nginx, `add_header` inside a `location` replaces the server-level headers, so repeat the security headers there if you need them on assets too.)
+
+Hosting limits: the largest file is 11 MB, and there are about 500 files. That fits Netlify, Cloudflare Pages (25 MB per file limit) and GitHub Pages. GitHub Pages ignores `_headers`, but it compresses files and sets a short cache on its own.
+
+Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+.
+
+## Features
+
+- **Skupina oprávnění** A, B, BE, C, CE, D or DE. The site remembers your choice and filters the questions by it.
+- **Procvičování:** by section or across all sections, in random order or in order, with instant feedback.
+- **Zkouška nanečisto:** 25 questions, 30 minutes, 50 points, pass at 43 or more. Questions are drawn per section the same way as the real test. You get no feedback during the test, and it submits automatically when time runs out. Afterwards you see a full review.
+- **Chybné otázky:** questions you last answered wrong.
+- **Úspěšnost podle okruhů**, plus a button to reset the statistics. Statistics live in `localStorage` in your browser only.
+- **Hledání** in questions and answers. Diacritics don't matter.
+- **Učení:** 59 topics across the seven test sections. Each has a short explanation, the relevant § of the law, custom interactive diagrams (right-of-way trainer, stopping distance, lights, signs, first aid…), sample questions and a "Procvičit téma" button. The overview puts your weakest topics first. In practice and in the exam review, every question has a "Proč? → téma" link.
+- **Real addresses:** every screen has its own address (`#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
+- **Klávesnice:** `1`–`3` picks an answer, `Enter` or `→` goes to the next question, `←` goes back.
+- Answers are **reshuffled** with a Fisher–Yates shuffle every time a question is shown. During one exam the order stays fixed, and it changes again on restart and in the review. Correctness is always checked by `answerId`.
+
+## Checks
+
+- In the browser, click "Autotest" at the bottom of the page.
+- In the terminal, run `node tests/selftest.js`. It checks the shuffle (all answer orders appear, roughly evenly) and generates 500 exams for each group, checking that each has 25 questions and 50 points.
+- Run `node tests/learn.test.js` (add `--strict` to treat warnings as errors). It checks that topics, content blocks, widgets, signs and question tags all fit together. It also runs the right-of-way engine's own scenario test.
+- Open `learn/gallery.html` for a development preview. It accepts `?w=<widget>`, `&opts=<json>`, `?topic=<id>`, `?scope=<section>`, `?signs=1` and `?gfx=1`.
+- In the terminal, `tools/shot.sh "<page?query>" out.png [width] [height] [dark]` takes a headless-Chromium screenshot, and `tools/console.sh "<page?query>"` prints JavaScript errors.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html`, `style.css` | page and styles (automatic light and dark mode) |
+| `logic.js` | logic without the DOM: shuffle, exam building, scoring, search, statistics |
+| `app.js` | user interface |
+| `build_data.py` | `questions.json` → `data.js` |
+| `data.js` | generated data |
+| `media_map.json` | original media names → optimized file names (applied by `build_data.py`) |
+| `media/` | images (AVIF) and videos (H.264 720p) |
+| `favicon.svg` | site icon |
+| `tools/build_dist.py` | builds the deployable `dist/` (see Deployment) |
+| `dist/` | generated output for the web server, don't edit |
+| `tests/selftest.js` | logic test (Node) |
+| `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared top-down graphics), `signs-lib.js` and `signs-data.js` (custom-drawn road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
+| `tools/tag_questions.py` | maps questions to topics (`learn/tags.js`; manual fixes in `tools/tag_overrides.json`); `build_data.py` runs it automatically |
+| `tests/learn.test.js` | consistency test for the Učení section (Node) |
