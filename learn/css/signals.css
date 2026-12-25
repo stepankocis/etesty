@@ -31,10 +31,11 @@
 .sg-lamp .sg-lamp-on { opacity: 0; transition: opacity .15s; }
 .sg-lamp.is-on .sg-lamp-on, .sg-lamp.is-blink .sg-lamp-on { opacity: 1; }
 .sg-lamp-rays { display: none; }
-.sg-lamp.is-blink .sg-lamp-rays { display: inline; }
 .sg-lamp.is-blink .sg-lamp-on { animation: sg-blink 1s steps(1) infinite; }
 .sg-lamp.is-blink.alt .sg-lamp-on { animation-delay: -.5s; }
 @keyframes sg-blink { 50% { opacity: 0; } }
+.tl-cast.in { animation: sg-in .3s ease-out; }
+@keyframes sg-in { from { opacity: 0; } }
 .sg-sign .sg-lamp.is-blink .sg-lamp-on { animation-duration: 1.4s; }
 
 /* Rychlý test */
@@ -71,20 +72,23 @@
 /* ---------- traffic-light ---------- */
 .tl-headstage { max-height: 420px; }
 .tl-headsvg { max-width: 200px; }
-.tl-flash-label, .rx-label { font: 700 13px var(--font); fill: var(--ink); }
+.tl-flash-label, .rx-label { font: 700 13px var(--font); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.tl-headstage > svg, .po-figstage > svg, .rx-split svg { border-radius: 8px; }
 .tl-close[hidden] { display: none; }
 
 /* ---------- railway-crossing ---------- */
 .rx-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.rx-arm { transition: transform .9s ease-in-out; }
-.rx-train { animation: rx-train 5s linear infinite; }
-@keyframes rx-train { from { transform: translateX(260px); } to { transform: translateX(-330px); } }
+.rx-arm, .rx-toparm { transition: transform 2.6s cubic-bezier(.45, .05, .55, 1); }
+.rx-train { animation: rx-train 6s 1.9s linear infinite backwards; }
+@keyframes rx-train { from { transform: translateX(460px); } to { transform: translateX(-470px); } }
+.rx-train-top { animation: rx-train-top 6s 1.9s linear infinite backwards; }
+@keyframes rx-train-top { from { transform: translateX(260px); } to { transform: translateX(-270px); } }
 .rx-waves path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; animation: sg-blink .8s steps(1) infinite; }
 .rx-zone { fill: var(--accent); opacity: .10; }
 .rx-zone-line { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .rx-stopline { stroke: var(--bad); stroke-width: 4; }
-.rx-stoptext { font: 800 9px var(--font); fill: var(--bad); }
-.rx-small { font: 700 10px var(--font); fill: var(--ink); }
+.rx-stoptext { font: 800 9px var(--font); fill: #fff; paint-order: stroke; stroke: #a31d14; stroke-width: 3px; }
+.rx-small { font: 700 10px var(--font); fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .6); stroke-width: 2.6px; }
 .rx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
 .rx-fact { padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); }
 .rx-fact b { display: block; font-size: 1.1rem; }
@@ -101,7 +105,7 @@
 .po-badge text { font: 900 13px var(--font); fill: #fff; }
 .po-figcap { font-size: .8rem; color: var(--muted); text-align: center; margin: 4px 0 0; }
 .po-figstage { flex-direction: column; }
-.po-fig { max-width: 240px; }
+.po-fig { max-width: 300px; }
 .po-train { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .po-answers { display: flex; flex-wrap: wrap; gap: 6px; }
 .po-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
@@ -109,8 +113,14 @@
 .po-card .w-stage { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
 .po-card figcaption { padding: 8px 10px; font-size: .86rem; line-height: 1.35; }
 .po-card figcaption > b { display: block; }
-.po-night { fill: #1b2333; }
-.po-swing { fill: none; stroke: #ff5b4f; stroke-width: 2; stroke-dasharray: 3 5; }
+.po-figure.is-dim { filter: brightness(.3) saturate(.6); }
+.po-dark { filter: brightness(.28) saturate(.6); }
+.po-arc { fill: none; stroke: #ff5b4f; stroke-width: 1.6; stroke-dasharray: 3 6; opacity: .6; }
+.po-swing { animation: po-swing 1.5s ease-in-out infinite alternate; }
+@keyframes po-swing { from { transform: rotate(-78deg); } to { transform: rotate(78deg); } }
+.po-wave { transform-origin: 0 0; animation: po-wave .8s ease-in-out infinite alternate; }
+@keyframes po-wave { from { transform: rotate(-38deg); } to { transform: rotate(24deg); } }
+.po-led { filter: drop-shadow(0 0 3px #ff3b2c); }
 
 /* ---------- road-markings ---------- */
 .rm-scene .rm-spot { cursor: pointer; }
@@ -149,8 +159,9 @@
 .dv-quiz { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sg-lamp.is-blink .sg-lamp-on, .rx-train, .rx-waves path { animation: none; }
-  .rx-arm { transition: none; }
+  .sg-lamp.is-blink .sg-lamp-on, .rx-train, .rx-train-top, .rx-waves path, .po-swing, .po-wave, .tl-cast.in { animation: none; }
+  .sg-lamp.is-blink .sg-lamp-rays { display: inline; }
+  .rx-arm, .rx-toparm { transition: none; }
 }
 @media (max-width: 640px) {
   .sg-split, .rx-split, .po-split { grid-template-columns: minmax(0, 1fr); }

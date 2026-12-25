@@ -1,0 +1,405 @@
+{
+ "curve": {
+  "src": "media:Q_W_2098",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "curve2": {
+  "src": "media:Q_W_1996",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "roundA": {
+  "src": "media:Q_W_2195",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "slopeDown": {
+  "src": "media:Q_W_2000",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "narrow2": {
+  "src": "media:Q_W_2002",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "narrow1": {
+  "src": "media:Q_W_2197",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "bumps": {
+  "src": "media:Q_W_2199",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "hump": {
+  "src": "media:Q_W_2005",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "skid": {
+  "src": "commons:Czech Republic road sign A 8.svg",
+  "frame": "tri",
+  "turd": 60,
+  "opt": 0.6
+ },
+ "twoway": {
+  "src": "media:Q_W_2007",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "crossing": {
+  "src": "commons:Czech Republic road sign A 11.svg",
+  "frame": "tri",
+  "turd": 60,
+  "opt": 0.6
+ },
+ "children": {
+  "src": "media:Q_W_2010",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "scooter": {
+  "src": "commons:Czech Republic road sign A 12c.svg",
+  "frame": "tri",
+  "turd": 60,
+  "opt": 0.6
+ },
+ "cow": {
+  "src": "media:Q_W_2011",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "deer": {
+  "src": "media:Q_W_2012",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "worker": {
+  "src": "media:Q_W_2013",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "wind": {
+  "src": "media:Q_W_2014",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "gravel": {
+  "src": "media:Q_W_2015",
+  "frame": "tri",
+  "blur": 0.08,
+  "turd": 60
+ },
+ "rocks": {
+  "src": "media:Q_W_2945",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "cyclist": {
+  "src": "media:Q_W_2017",
+  "frame": "tri",
+  "blur": 0.08,
+  "turd": 60
+ },
+ "plane": {
+  "src": "media:Q_W_2018",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "tunnel": {
+  "src": "commons:Czech Republic road sign A 21.svg",
+  "frame": "tri",
+  "turd": 60,
+  "opt": 0.6
+ },
+ "excl": {
+  "src": "media:Q_W_2019",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "queue": {
+  "src": "media:Q_W_2020",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "snow": {
+  "src": "media:Q_W_2021",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "tram": {
+  "src": "media:Q_W_2022",
+  "frame": "tri",
+  "blur": 0.08,
+  "turd": 60
+ },
+ "fog": {
+  "src": "media:Q_W_2023",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "accident": {
+  "src": "media:Q_W_3021",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "verge": {
+  "src": "media:Q_W_1866",
+  "frame": "tri",
+  "blur": 0.08,
+  "turd": 60
+ },
+ "fence": {
+  "src": "commons:Czech Republic road sign A 29.svg",
+  "frame": "tri",
+  "turd": 60,
+  "opt": 0.6
+ },
+ "loco": {
+  "src": "media:Q_W_1867",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "bridge": {
+  "src": "media:Q_W_5469",
+  "frame": "tri",
+  "blur": 0.1,
+  "turd": 100,
+  "foot": 0.14,
+  "edge": 150
+ },
+ "quay": {
+  "src": "media:Q_W_5468",
+  "frame": "tri",
+  "blur": 0.1,
+  "turd": 100,
+  "foot": 0.14,
+  "edge": 150
+ },
+ "sideRoad": {
+  "src": "media:A_W_1427_26391",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "slopeUp": {
+  "src": "media:Q_W_2200",
+  "frame": "tri",
+  "blur": 0.15,
+  "turd": 250
+ },
+ "man": {
+  "src": "media:Q_W_2059",
+  "frame": "ring",
+  "blur": 0.2
+ },
+ "moto": {
+  "src": "media:Q_W_2033",
+  "frame": "ring",
+  "blur": 0.25
+ },
+ "bike": {
+  "src": "media:Q_W_2034",
+  "frame": "ring",
+  "blur": 0.12
+ },
+ "horse": {
+  "src": "media:Q_W_2035",
+  "frame": "ring",
+  "blur": 0.2
+ },
+ "handcart": {
+  "src": "media:Q_W_3210",
+  "frame": "ring",
+  "blur": 0.2
+ },
+ "rider": {
+  "src": "media:Q_W_2060",
+  "frame": "ring",
+  "blur": 0.2
+ },
+ "car": {
+  "src": "media:Q_W_2999",
+  "frame": "ring",
+  "blur": 0.2
+ },
+ "bus": {
+  "src": "media:Q_W_2031",
+  "frame": "ring",
+  "blur": 0.15
+ },
+ "truck": {
+  "src": "media:Q_W_3206",
+  "frame": "ring",
+  "blur": 0.2,
+  "clip": [
+   0,
+   0,
+   100,
+   64
+  ]
+ },
+ "trailer": {
+  "src": "media:Q_W_3022",
+  "frame": "ring",
+  "blur": 0.15
+ },
+ "carRear": {
+  "src": "media:Q_W_3000",
+  "frame": "ring",
+  "blur": 0.2,
+  "cut": [
+   [
+    0,
+    57.6,
+    100,
+    70
+   ],
+   [
+    0,
+    0,
+    51,
+    100
+   ]
+  ]
+ },
+ "chains": {
+  "src": "media:Q_W_1803",
+  "frame": "blue",
+  "ink": "white",
+  "clip": [
+   24,
+   18,
+   76,
+   82
+  ],
+  "blur": 0.16,
+  "turd": 120
+ },
+ "pedChild": {
+  "src": "commons:CZ-C07a Stezka pro chodce.png",
+  "frame": "blue",
+  "ink": "white",
+  "edge": 230,
+  "blur": 0.12,
+  "turd": 60,
+  "clip": [
+   14,
+   8,
+   86,
+   92
+  ]
+ },
+ "lamp": {
+  "src": "commons:CZ-C13a Rozsviť světla.png",
+  "frame": "blue",
+  "ink": "white",
+  "edge": 230,
+  "blur": 0.12,
+  "turd": 60,
+  "clip": [
+   12,
+   20,
+   78,
+   80
+  ]
+ },
+ "aStraightRight": {
+  "src": "commons:CZ-C02d Přikázaný směr jízdy přímo a vpravo.png",
+  "frame": "blue",
+  "ink": "white",
+  "edge": 230,
+  "blur": 0.12,
+  "turd": 60,
+  "clip": [
+   14,
+   6,
+   92,
+   92
+  ]
+ },
+ "aLeftRight": {
+  "src": "commons:CZ-C02f Přikázaný směr jízdy vpravo a vlevo.png",
+  "frame": "blue",
+  "ink": "white",
+  "edge": 230,
+  "blur": 0.12,
+  "turd": 60,
+  "clip": [
+   5,
+   14,
+   95,
+   92
+  ]
+ },
+ "aRight": {
+  "src": "media:Q_W_2328",
+  "frame": "blue",
+  "ink": "white",
+  "fit": [
+   4.2,
+   4.2,
+   95.8,
+   95.8
+  ],
+  "clip": [
+   20,
+   10,
+   86,
+   90
+  ],
+  "blur": 0.2,
+  "turd": 250
+ },
+ "tractor": {
+  "src": "commons:CZ-B06 Zákaz vjezdu traktorů.jpg",
+  "frame": "ring",
+  "edge": 235,
+  "blur": 0.35,
+  "turd": 250
+ },
+ "childBall": {
+  "src": "commons:CZ-IP26a Obytná zóna.jpg",
+  "frame": "full",
+  "fit": [
+   1.5,
+   1.5,
+   98.5,
+   64.5
+  ],
+  "ink": "white",
+  "clip": [
+   43,
+   35,
+   61,
+   52
+  ],
+  "blur": 0.08,
+  "turd": 60
+ }
+}

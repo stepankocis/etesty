@@ -17,23 +17,26 @@
     svg.appendChild(s("rect", { x: 0, y: 0, width: 520, height: 220, class: "g-grass" }));
     svg.appendChild(s("rect", { x: 0, y: 18, width: 520, height: 26, class: "g-walk" }));
     svg.appendChild(s("rect", { x: 0, y: 176, width: 520, height: 26, class: "g-walk" }));
-    svg.appendChild(s("rect", { x: 0, y: 44, width: 520, height: 132, class: "g-asphalt" }));
+    svg.appendChild(G.road({ x: 0, y: 44, w: 520, h: 132 }));
+    [[34, 6, 12, 0], [150, 4, 10, 1], [292, 6, 12, 2], [450, 5, 11, 0], [70, 214, 11, 2], [312, 216, 12, 1], [505, 214, 11, 0]].forEach(function (t) { svg.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
     svg.appendChild(s("line", { x1: 0, y1: 110, x2: 520, y2: 110, class: "g-line", "stroke-dasharray": "16 12" }));
     var r = G.g({ class: "g-rails" });
     [136, 150].forEach(function (y) { r.appendChild(s("line", { x1: 0, y1: y, x2: 520, y2: y })); });
     svg.appendChild(r);
     // označník zastávky
-    svg.appendChild(s("rect", { x: 476, y: 182, width: 4, height: 16, fill: "#5d6470" }));
-    svg.appendChild(s("rect", { x: 468, y: 172, width: 20, height: 12, rx: 2, fill: "#f4c400", stroke: "#1b2230", "stroke-width": 1 }));
+    svg.appendChild(s("ellipse", { cx: 482, cy: 199, rx: 10, ry: 3, fill: "url(#g-soft)" }));
+    svg.appendChild(s("rect", { x: 476.6, y: 180, width: 2.8, height: 19, fill: "url(#g-metal) #5d6470" }));
+    svg.appendChild(s("rect", { x: 468, y: 170, width: 20, height: 13, rx: 2, fill: "#f4c400", stroke: "#1b2230", "stroke-width": 1 }));
+    svg.appendChild(s("path", { d: "M473 173.4 h10 v6 h-10 z M473 176.6 h10 M475 181 v-1.4 M481 181 v-1.4", stroke: "#1b2230", "stroke-width": 1.1, fill: "none" }));
     svg.appendChild(G.tram({ x: 235, y: 143, angle: 90 }));
     svg.appendChild(G.tram({ x: 400, y: 143, angle: 90 }));
-    svg.appendChild(G.car({ x: 108, y: 143, angle: 90, color: G.COLORS.me, label: "" }));
+    svg.appendChild(G.car({ x: 108, y: 143, angle: 90, color: G.COLORS.me, cls: "g-braking" }));
     // cestující přecházejí mezi chodníkem a tramvají
-    [[210, 166], [264, 170], [376, 166], [424, 172]].forEach(function (p, i) {
-      svg.appendChild(G.pedestrian({ x: p[0], y: p[1], angle: i % 2 ? 0 : 180, color: i % 2 ? "#7a4fc9" : "#1f9aa8" }));
+    [[196, 172, 180, "#1f9aa8"], [216, 176, 180, "#e9b50f"], [262, 178, 0, "#7a4fc9"], [368, 172, 180, "#2f6fd4"], [414, 178, 0, "#c0392b"], [434, 184, 0, "#2f9d5b"]].forEach(function (p, i) {
+      svg.appendChild(G.pedestrian({ x: p[0], y: p[1], angle: p[2], color: p[3], look: i, scale: 1.2 }));
     });
     svg.appendChild(s("line", { x1: 143, y1: 128, x2: 143, y2: 158, stroke: "#d43a2f", "stroke-width": 3, "stroke-linecap": "round" }));
-    svg.appendChild(s("text", { x: 108, y: 104, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#ffffff", text: "STOP za 2. vozidlem" }));
+    svg.appendChild(s("text", { x: 108, y: 104, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#ffffff", stroke: "rgba(0,0,0,.55)", "stroke-width": 2.4, "paint-order": "stroke", text: "STOP za 2. vozidlem" }));
     return svg;
   }
 
@@ -42,21 +45,20 @@
     var G = ctx.gfx, s = ctx.s;
     var svg = G.svg(560, 150, { label: "Porouchané vozidlo na okraji vozovky, zapnutá výstražná světla a výstražný trojúhelník nejméně 50 m za vozidlem, na dálnici nejméně 100 m." });
     svg.appendChild(s("rect", { x: 0, y: 0, width: 560, height: 150, class: "g-grass" }));
-    svg.appendChild(s("rect", { x: 0, y: 22, width: 560, height: 100, class: "g-asphalt" }));
+    svg.appendChild(G.road({ x: 0, y: 22, w: 560, h: 100, edge: "verge" }));
+    [[30, 8, 11, 0], [300, 6, 12, 1], [384, 9, 9, 2], [530, 6, 12, 0], [28, 140, 10, 2], [190, 142, 9, 0], [524, 140, 11, 1]].forEach(function (t) { svg.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
     svg.appendChild(s("line", { x1: 0, y1: 72, x2: 560, y2: 72, class: "g-line", "stroke-dasharray": "18 14" }));
     svg.appendChild(s("line", { x1: 0, y1: 116, x2: 560, y2: 116, class: "g-line" }));
     // jízda vpravo: spodní pruh míří doprava
     svg.appendChild(G.car({ x: 470, y: 102, angle: 90, color: G.COLORS.grey, blink: "both" }));
     svg.appendChild(G.car({ x: 70, y: 96, angle: 90, color: G.COLORS.blue }));
     // trojúhelník
-    svg.appendChild(G.g({ transform: "translate(250 108)" },
-      s("path", { d: "M0 -12 L11 8 L-11 8 Z", fill: "none", stroke: "#d43a2f", "stroke-width": 3.2, "stroke-linejoin": "round" }),
-      s("path", { d: "M0 -5 L5 4 L-5 4 Z", fill: "#ffb300", opacity: .85 })));
+    svg.appendChild(G.sideVehicle("triangle", { x: 250, y: 114, scale: 42 }));
     // kóta
-    svg.appendChild(s("path", { d: "M262 136 H452", stroke: "currentColor", "stroke-width": 1.6, fill: "none" }));
-    svg.appendChild(s("path", { d: "M262 131 v10 M452 131 v10", stroke: "currentColor", "stroke-width": 1.6 }));
-    svg.appendChild(s("text", { x: 357, y: 146, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "currentColor", text: "≥ 50 m · dálnice ≥ 100 m" }));
-    svg.appendChild(s("text", { x: 120, y: 14, "font-size": 11.5, fill: "currentColor", text: "směr jízdy →" }));
+    [["#000", 4.6, .45], ["#fff", 1.8, 1]].forEach(function (q) { svg.appendChild(s("path", { d: "M262 131 H452 M262 126 v10 M452 126 v10", stroke: q[0], "stroke-width": q[1], opacity: q[2], fill: "none" })); });
+    function note(x, y, size, t, a) { svg.appendChild(s("text", { x: x, y: y, "text-anchor": a || "middle", "font-size": size, "font-weight": 700, fill: "#fff", stroke: "rgba(0,0,0,.6)", "stroke-width": 2.6, "paint-order": "stroke", "stroke-linejoin": "round", text: t })); }
+    note(357, 146, 12, "≥ 50 m · dálnice ≥ 100 m");
+    note(120, 15, 11.5, "směr jízdy →", "start");
     return svg;
   }
 

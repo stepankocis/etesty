@@ -172,68 +172,45 @@
     return g;
   }
 
-  function drawCarFront(cx, ids) {
-    var body = "#e8742a", dark = "#b45412";
-    var g = grp({ class: "rb-carview" });
-    g.appendChild(s("ellipse", { cx: cx, cy: 252, rx: 118, ry: 8, fill: "rgba(0,0,0,.28)" }));
-    g.appendChild(s("rect", { x: cx - 98, y: 226, width: 28, height: 30, rx: 5, fill: "#1e2127" }));
-    g.appendChild(s("rect", { x: cx + 70, y: 226, width: 28, height: 30, rx: 5, fill: "#1e2127" }));
-    g.appendChild(s("path", { d: "M" + (cx - 72) + " 152 L" + (cx - 58) + " 104 Q" + (cx - 55) + " 97 " + (cx - 47) + " 97 L" + (cx + 47) + " 97 Q" + (cx + 55) + " 97 " + (cx + 58) + " 104 L" + (cx + 72) + " 152 Z", fill: dark }));
-    g.appendChild(s("path", { d: "M" + (cx - 61) + " 148 L" + (cx - 50) + " 107 L" + (cx + 50) + " 107 L" + (cx + 61) + " 148 Z", fill: "#9cc7de" }));
-    g.appendChild(s("path", { d: "M" + (cx - 105) + " 238 L" + (cx - 108) + " 186 Q" + (cx - 104) + " 160 " + (cx - 80) + " 151 L" + (cx + 80) + " 151 Q" + (cx + 104) + " 160 " + (cx + 108) + " 186 L" + (cx + 105) + " 238 Q" + (cx + 105) + " 247 " + (cx + 96) + " 247 L" + (cx - 96) + " 247 Q" + (cx - 105) + " 247 " + (cx - 105) + " 238 Z", fill: body }));
-    g.appendChild(s("rect", { x: cx - 116, y: 150, width: 14, height: 9, rx: 3, fill: dark }));
-    g.appendChild(s("rect", { x: cx + 102, y: 150, width: 14, height: 9, rx: 3, fill: dark }));
-    g.appendChild(s("rect", { x: cx - 36, y: 196, width: 72, height: 18, rx: 6, fill: "#2a2e35" }));
-    g.appendChild(s("rect", { x: cx - 30, y: 221, width: 60, height: 14, rx: 2, fill: "#fff", stroke: "#2a2e35", "stroke-width": 1 }));
-    g.appendChild(s("rect", { x: cx - 30, y: 221, width: 8, height: 14, fill: "#2f5fbf" }));
-    [-1, 1].forEach(function (side) {
-      var x0 = side < 0 ? cx - 99 : cx + 47;
-      g.appendChild(s("rect", { x: x0, y: 169, width: 52, height: 22, rx: 9, fill: "#dfe6ee", stroke: "#8a919c", "stroke-width": 1 }));
-      // směrovka (vnější roh)
-      var ix = side < 0 ? x0 + 2 : x0 + 38;
-      g.appendChild(s("rect", { x: ix, y: 172, width: 12, height: 7, rx: 3, class: "rb-lamp rb-ind", "data-l": "vystr" }));
-      // obrysové
-      var ox = side < 0 ? x0 + 9 : x0 + 43;
-      g.appendChild(s("circle", { cx: ox, cy: 185, r: 3.2, class: "rb-lamp rb-pos", "data-l": "obrys" }));
-      // hlavní světlomet
-      var hx = side < 0 ? x0 + 32 : x0 + 20;
-      g.appendChild(s("circle", { cx: hx, cy: 180, r: 16, class: "rb-glow rb-glow-head", "data-l": "potk dalk", fill: "url(#" + ids.glowW + ")" }));
-      g.appendChild(s("circle", { cx: hx, cy: 180, r: 8, class: "rb-lamp rb-head", "data-l": "potk dalk" }));
-      // denní svícení – LED pás
-      g.appendChild(s("rect", { x: x0 + 6, y: 194, width: 40, height: 4, rx: 2, class: "rb-lamp rb-drl", "data-l": "drl" }));
-      // mlhovky
-      var fx = side < 0 ? cx - 78 : cx + 78;
-      g.appendChild(s("circle", { cx: fx, cy: 225, r: 13, class: "rb-glow", "data-l": "mlhaP", fill: "url(#" + ids.glowY + ")" }));
-      g.appendChild(s("circle", { cx: fx, cy: 225, r: 6.5, class: "rb-lamp rb-fog", "data-l": "mlhaP" }));
-    });
-    g.appendChild(txt(cx, 278, "zepředu", { size: 13, cls: "rb-cap" }));
-    return g;
+  /* Auto zepředu a zezadu je vykreslený model; lampy leží v samostatné vrstvě nad ním (i nad mlhou) a rozsvěcí je třída .on, viz upd().
+   * Souřadnice: 100 jednotek = 1 m, počátek na vozovce uprostřed auta. */
+  function plate(y) {
+    return grp(null, s("rect", { x: -33.5, y: y, width: 67, height: 13.6, rx: 1.2, fill: "#f7f8f6" }), s("rect", { x: -33.5, y: y, width: 7, height: 13.6, rx: 1.2, fill: "#1f4fae" }),
+      txt(-30, y + 11.4, "CZ", { size: 4, fill: "#fff" }), txt(3.5, y + 11, "1AB 2345", { size: 11.5, weight: 700, fill: "#15181d" }));
   }
-  function drawCarRear(cx, ids) {
-    var body = "#e8742a", dark = "#b45412";
-    var g = grp({ class: "rb-carview" });
-    g.appendChild(s("ellipse", { cx: cx, cy: 252, rx: 118, ry: 8, fill: "rgba(0,0,0,.28)" }));
-    g.appendChild(s("rect", { x: cx - 98, y: 226, width: 28, height: 30, rx: 5, fill: "#1e2127" }));
-    g.appendChild(s("rect", { x: cx + 70, y: 226, width: 28, height: 30, rx: 5, fill: "#1e2127" }));
-    g.appendChild(s("path", { d: "M" + (cx - 70) + " 152 L" + (cx - 56) + " 104 Q" + (cx - 53) + " 97 " + (cx - 45) + " 97 L" + (cx + 45) + " 97 Q" + (cx + 53) + " 97 " + (cx + 56) + " 104 L" + (cx + 70) + " 152 Z", fill: dark }));
-    g.appendChild(s("path", { d: "M" + (cx - 58) + " 146 L" + (cx - 48) + " 108 L" + (cx + 48) + " 108 L" + (cx + 58) + " 146 Z", fill: "#86b3cc" }));
-    g.appendChild(s("path", { d: "M" + (cx - 105) + " 238 L" + (cx - 108) + " 186 Q" + (cx - 104) + " 160 " + (cx - 80) + " 151 L" + (cx + 80) + " 151 Q" + (cx + 104) + " 160 " + (cx + 108) + " 186 L" + (cx + 105) + " 238 Q" + (cx + 105) + " 247 " + (cx + 96) + " 247 L" + (cx - 96) + " 247 Q" + (cx - 105) + " 247 " + (cx - 105) + " 238 Z", fill: body }));
-    g.appendChild(s("rect", { x: cx - 30, y: 196, width: 60, height: 14, rx: 2, fill: "#fff", stroke: "#2a2e35", "stroke-width": 1 }));
-    g.appendChild(s("rect", { x: cx - 30, y: 196, width: 8, height: 14, fill: "#2f5fbf" }));
-    g.appendChild(s("rect", { x: cx - 100, y: 218, width: 200, height: 20, rx: 8, fill: dark }));
-    [-1, 1].forEach(function (side) {
-      var x0 = side < 0 ? cx - 100 : cx + 46;
-      g.appendChild(s("rect", { x: x0, y: 168, width: 54, height: 22, rx: 7, fill: "#5a1513" }));
-      g.appendChild(s("rect", { x: x0 + 3, y: 171, width: 34, height: 16, rx: 5, class: "rb-lamp rb-tail", "data-l": "obrys" }));
-      var ix = side < 0 ? x0 + 39 : x0 + 3;
-      if (side > 0) { g.lastChild.setAttribute("x", x0 + 17); }
-      g.appendChild(s("rect", { x: ix, y: 171, width: 12, height: 16, rx: 4, class: "rb-lamp rb-ind", "data-l": "vystr" }));
+  function lamps(cx, list) {
+    var out = grp({ class: "rb-lampset", transform: "translate(" + cx + " 250)" });
+    list.forEach(function (q) { // [druh světla, třída, tvar kreslený pro stranu k = −1 | 1, [x, y, poloměr, barva záře]]
+      (q[4] || [-1, 1]).forEach(function (k) {
+        if (q[3]) { var gl = root.Gfx.glow(k * q[3][0], q[3][1], q[3][2], q[3][3], "rb-glow " + (q[1] === "rb-head" ? "rb-glow-head" : "")); gl.setAttribute("data-l", q[0]); out.appendChild(gl); }
+        var n = q[2](k); n.setAttribute("class", "rb-lamp " + q[1]); n.setAttribute("data-l", q[0]); out.appendChild(n);
+      });
     });
-    // zadní mlhové světlo – vlevo (na straně ke středu silnice)
-    g.appendChild(s("circle", { cx: cx - 72, cy: 228, r: 14, class: "rb-glow", "data-l": "mlhaZ", fill: "url(#" + ids.glowR + ")" }));
-    g.appendChild(s("rect", { x: cx - 82, y: 223, width: 20, height: 10, rx: 4, class: "rb-lamp rb-rfog", "data-l": "mlhaZ" }));
-    g.appendChild(txt(cx, 278, "zezadu", { size: 13, cls: "rb-cap" }));
-    return g;
+    return out;
+  }
+  function carView(cx, name, plateY, cap) {
+    return grp({ class: "rb-carview", transform: "translate(" + cx + " 250)" }, s("ellipse", { cx: 0, cy: 7, rx: 128, ry: 13, fill: "url(#g-soft)" }), s("ellipse", { cx: 0, cy: 7, rx: 106, ry: 6, fill: "url(#g-soft)" }),
+      root.Gfx.sprite(name, "#e8742a"), plate(plateY), txt(0, 38, cap, { size: 13, cls: "rb-cap" }));
+  }
+  function circ(x, y, r) { return function (k) { return s("circle", { cx: k * x, cy: y, r: r }); }; }
+  function poly(pts) { return function (k) { return s("path", { d: "M" + pts.map(function (p) { return k * p[0] + " " + p[1]; }).join(" L") + " Z", "stroke-linejoin": "round" }); }; }
+  function strip_(pts) { return function (k) { return s("path", { d: "M" + pts.map(function (p) { return k * p[0] + " " + p[1]; }).join(" L"), fill: "none" }); }; }
+  function frontLamps(cx) {
+    return lamps(cx, [
+      ["drl", "rb-drl", strip_([[65.5, -63.5], [78, -60.6], [103.5, -65.5]]), [86, -63, 22, "white"]],
+      ["obrys", "rb-pos", strip_([[62, -78.6], [84, -84.5], [101, -85]])],
+      ["potk dalk", "rb-head", circ(96.2, -71, 4.6), [92, -70, 30, "white"]],
+      ["dalk", "rb-head", circ(80.8, -68.6, 4.2)],
+      ["vystr", "rb-ind", poly([[99, -89], [104.5, -86], [105.5, -77], [101.5, -79]]), [102, -83, 24, "amber"]],
+      ["mlhaP", "rb-fog", circ(89.8, -28, 6.8), [89.8, -28, 21, "white"]]
+    ]);
+  }
+  function rearLamps(cx) {
+    return lamps(cx, [
+      ["obrys", "rb-tail", poly([[78, -98.5], [101, -98.8], [105.5, -94], [106, -88], [75.5, -88.5], [74, -94.5]]), [92, -92, 24, "red"]],
+      ["vystr", "rb-ind", poly([[91, -85.6], [106, -85.6], [105.5, -79], [91, -80]]), [99, -82, 25, "amber"]],
+      ["mlhaZ", "rb-rfog", function (k) { return s("rect", { x: k * 86.5 - 8.8, y: -27.2, width: 17.6, height: 6, rx: .8 }); }, [86.5, -24, 27, "red"], [-1]] // vlevo – na straně ke středu silnice
+    ]);
   }
 
   L.widget("lights-chooser", {
@@ -241,7 +218,7 @@
     mount: function (el, ctx) {
       var G = ctx.gfx;
       var st = { time: "den", place: "mimo", weather: "jasno", sit: "jizda", drl: true };
-      var ids = { glowW: uid("gw"), glowY: uid("gy"), glowR: uid("gr"), fog: uid("fg") };
+      var ids = { glowY: uid("gy"), fog: uid("fg") };
       var wrap = h("div", { class: "rb-lights" });
       el.appendChild(wrap);
 
@@ -257,19 +234,11 @@
 
       // hlavní obraz
       var svg = svgRoot("0 0 640 300", "Auto zepředu a zezadu s rozsvícenými světly podle zvolených podmínek");
-      var defs = s("defs", null,
-        s("radialGradient", { id: ids.glowW }, s("stop", { offset: "0", "stop-color": "#fffbe0", "stop-opacity": ".95" }), s("stop", { offset: "1", "stop-color": "#fff6c0", "stop-opacity": "0" })),
-        s("radialGradient", { id: ids.glowY }, s("stop", { offset: "0", "stop-color": "#fff3b0", "stop-opacity": ".9" }), s("stop", { offset: "1", "stop-color": "#ffe27a", "stop-opacity": "0" })),
-        s("radialGradient", { id: ids.glowR }, s("stop", { offset: "0", "stop-color": "#ff5040", "stop-opacity": ".95" }), s("stop", { offset: "1", "stop-color": "#ff2a1a", "stop-opacity": "0" })));
-      svg.appendChild(defs);
-      var sky = s("rect", { x: 0, y: 0, width: 640, height: 300, class: "rb-sky" });
-      var ground = s("rect", { x: 0, y: 200, width: 640, height: 100, class: "rb-ground" });
-      var deco = grp({ class: "rb-deco" });
-      svg.appendChild(sky); svg.appendChild(ground); svg.appendChild(deco);
-      svg.appendChild(drawCarFront(170, ids));
-      svg.appendChild(drawCarRear(470, ids));
-      var weather = grp({ class: "rb-weather", "pointer-events": "none" });
-      svg.appendChild(weather);
+      svg.appendChild(s("defs", null, // osvětlená vozovka před autem, mlha a kužel pouliční lampy
+        s("linearGradient", { id: ids.fog, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#dfe4e9", "stop-opacity": 1 }), s("stop", { offset: .38, "stop-color": "#e3e8ec", "stop-opacity": .8 }), s("stop", { offset: .68, "stop-color": "#e6eaee", "stop-opacity": .82 }), s("stop", { offset: 1, "stop-color": "#e6eaee", "stop-opacity": .34 })),
+        s("linearGradient", { id: ids.glowY, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#ffe9b0", "stop-opacity": .5 }), s("stop", { offset: 1, "stop-color": "#ffe9b0", "stop-opacity": .04 }))));
+      var deco = grp({ class: "rb-deco" }), weather = grp({ class: "rb-weather", "pointer-events": "none" });
+      L.append(svg, [deco, carView(170, "carFront", -51.8, "zepředu"), carView(470, "carRear", -81.8, "zezadu"), weather, frontLamps(170), rearLamps(470)]);
       var stage = h("div", { class: "w-stage rb-lights-stage" }, svg);
       wrap.appendChild(stage);
 
@@ -290,45 +259,64 @@
       function drawDeco() {
         L.clear(deco); L.clear(weather);
         var night = st.time === "noc", tun = st.place === "tunel";
-        svg.setAttribute("class", "g-svg rb-svg rb-scene " + (night || tun ? "is-night" : "is-day"));
-        if (tun) {
-          deco.appendChild(s("path", { d: "M0 0 H640 V200 H0 Z", fill: "#262a31" }));
-          deco.appendChild(s("path", { d: "M-20 210 Q320 -40 660 210 L660 0 L-20 0 Z", fill: "#3a3f47" }));
-          for (var i = 0; i < 8; i++) deco.appendChild(s("rect", { x: 40 + i * 80, y: 40 + Math.abs(3.5 - i) * 14, width: 26, height: 5, rx: 2.5, fill: "#ffe9a8", opacity: .9 }));
-        } else if (st.place === "obec-lit" || st.place === "obec-dark") {
-          [[20, 90, 70], [100, 120, 60], [540, 100, 80], [600, 70, 60]].forEach(function (b) {
-            deco.appendChild(s("rect", { x: b[0], y: 200 - b[2], width: b[1] - 30, height: b[2], class: "rb-house" }));
-          });
-          if (st.place === "obec-lit") [320, 90, 560].forEach(function (x) {
-            deco.appendChild(s("rect", { x: x - 2, y: 110, width: 4, height: 92, fill: "#6c7380" }));
-            deco.appendChild(s("path", { d: "M" + x + " 112 h16", stroke: "#6c7380", "stroke-width": 4, "stroke-linecap": "round" }));
-            if (night) deco.appendChild(s("circle", { cx: x + 16, cy: 118, r: 26, fill: "url(#" + ids.glowY + ")" }));
-            deco.appendChild(s("rect", { x: x + 10, y: 113, width: 12, height: 5, rx: 2, fill: night ? "#fff1b3" : "#c9ced6" }));
-          });
-        } else {
-          deco.appendChild(s("path", { d: "M0 200 Q120 150 260 185 T640 170 V200 H0 Z", class: "rb-hill" }));
-          if (st.place === "dalnice") {
-            deco.appendChild(s("path", { d: "M0 196 H640", stroke: "#a9b0ba", "stroke-width": 5 }));
-            for (var p = 10; p < 640; p += 40) deco.appendChild(s("rect", { x: p, y: 196, width: 4, height: 10, fill: "#8a919c" }));
+        svg.setAttribute("class", "g-svg rb-svg rb-scene " + (night ? "is-night" : tun ? "is-tunnel" : "is-day"));
+        deco.appendChild(G.backdrop({ w: 640, y: 206, h: 206, night: night, trees: !tun && st.place.indexOf("obec") !== 0 }));
+        function facade(x, w, hh, i) { // dům z ulice; v noci se v některých oknech svítí
+          var out = grp(null, s("rect", { x: x, y: 206 - hh, width: w, height: hh, fill: ["#c9b79c", "#b7a08a", "#c4c0b6", "#a9b0b5"][i % 4] }),
+            s("path", { d: "M" + (x - 4) + " " + (206 - hh) + " l12 -20 h" + (w - 16) + " l12 20 z", fill: ["#8d4a38", "#6f4a3f", "#59616b"][i % 3] }), s("rect", { x: x, y: 206 - hh, width: w, height: 3, fill: "#000", opacity: .22 }));
+          for (var wy = 206 - hh + 12, r = 0; wy < 186; wy += 27, r++) for (var wx = x + 9, c = 0; wx < x + w - 14; wx += 23, c++) {
+            var lit = night && (r * 3 + c * 5 + i * 7) % 4 === 0;
+            L.append(out, [s("rect", { x: wx - 1.2, y: wy - 1.2, width: 14.4, height: 18.4, fill: "#efece4" }), s("rect", { x: wx, y: wy, width: 12, height: 16, fill: lit ? "#ffd98a" : "#4d5f70", class: lit ? "rb-lit" : null }), s("path", { d: "M" + (wx + 6) + " " + wy + " v16", stroke: "#efece4", "stroke-width": 1.2 })]);
           }
+          return out;
+        }
+        if (tun) {
+          L.append(deco, [s("rect", { x: 0, y: 0, width: 640, height: 206, fill: "#15181d" }), s("path", { d: "M0 206 V70 Q320 -78 640 70 V206 Z", fill: "#4b4f55" }), s("path", { d: "M96 206 V104 Q320 18 544 104 V206 Z", fill: "#33373d" }), s("path", { d: "M196 206 V138 Q320 92 444 138 V206 Z", fill: "#1f2227" }),
+            s("path", { d: "M0 150 L96 158 V206 H0 Z M640 150 L544 158 V206 H640 Z", fill: "#6a6e73", opacity: .55 })]);
+          [[90, 44, 60, 9], [550, 44, 60, 9], [190, 62, 36, 6], [450, 62, 36, 6], [250, 100, 18, 3.4], [390, 100, 18, 3.4]].forEach(function (q) {
+            L.append(deco, [s("ellipse", { cx: q[0], cy: q[1], rx: q[2], ry: q[2] * .5, fill: "url(#g-glow-amber)", opacity: .75 }), s("rect", { x: q[0] - q[2] * .32, y: q[1] - q[3] / 2, width: q[2] * .64, height: q[3], rx: q[3] / 2, fill: "#ffeec2" })]);
+          });
+        } else if (st.place === "obec-lit" || st.place === "obec-dark") {
+          var town = grp({ class: "rb-town" });
+          [[-14, 92, 118], [84, 70, 88], [160, 84, 104], [252, 62, 80], [322, 92, 112], [420, 72, 92], [498, 78, 120], [582, 74, 96]].forEach(function (b, i) { town.appendChild(facade(b[0], b[1], b[2], i)); });
+          deco.appendChild(town);
+          if (st.place === "obec-lit") [40, 320, 600].forEach(function (x, i) {
+            var d = i === 2 ? -1 : 1;
+            if (night) deco.appendChild(s("path", { d: "M" + (x + d * 22) + " 62 L" + (x + d * 22 - 62) + " 222 H" + (x + d * 22 + 62) + " Z", fill: "url(#" + ids.glowY + ")" }));
+            L.append(deco, [s("path", { d: "M" + x + " 210 V66 Q" + x + " 56 " + (x + d * 10) + " 56 H" + (x + d * 18), stroke: "#4c535d", "stroke-width": 3.4, fill: "none", "stroke-linecap": "round" }), s("path", { d: "M" + (x + d * 12) + " 54 h" + d * 20 + " l" + -d * 3 + " 6 h" + -d * 15 + " z", fill: "#3a4049" })]);
+            if (night) L.append(deco, [G.glow(x + d * 22, 61, 30, "amber"), s("ellipse", { cx: x + d * 22, cy: 60.5, rx: 8, ry: 2.2, fill: "#fff3cf" })]);
+          });
+        } else if (st.place === "dalnice") {
+          var posts = "";
+          for (var p = 14; p < 640; p += 46) posts += "M" + p + " 188 V212 ";
+          L.append(deco, [s("path", { d: posts, stroke: "#767d86", "stroke-width": 4 }), s("path", { d: "M0 190 H640", stroke: "#8d949d", "stroke-width": 9 }), s("path", { d: "M0 187.6 H640", stroke: "#d6dbe0", "stroke-width": 2.6 }), s("path", { d: "M0 192.4 H640", stroke: "#c1c7ce", "stroke-width": 1.8 }), s("path", { d: "M0 190 H640", stroke: "#5f666f", "stroke-width": 1 })]);
         }
         if (night && !tun) {
-          [[60, 30], [210, 22], [380, 40], [600, 26], [520, 14]].forEach(function (p) { deco.appendChild(s("circle", { cx: p[0], cy: p[1], r: 1.4, fill: "#fff", opacity: .8 })); });
-          deco.appendChild(s("circle", { cx: 300, cy: 40, r: 11, fill: "#f2efe2", opacity: .9 }));
+          [[60, 30], [210, 22], [380, 40], [600, 26], [520, 14], [130, 52], [455, 60], [288, 12]].forEach(function (p) { deco.appendChild(s("circle", { cx: p[0], cy: p[1], r: .9, fill: "#fff", opacity: .8 })); });
+          L.append(deco, [G.glow(318, 36, 34, "white"), s("circle", { cx: 318, cy: 36, r: 9, fill: "#f6f2e2" }), s("circle", { cx: 315, cy: 34, r: 2, fill: "#d9d3bd" }), s("circle", { cx: 321, cy: 39, r: 1.4, fill: "#d9d3bd" })]);
         }
+        var wet = st.weather === "dest" || st.weather === "husty";
+        L.append(deco, [s("rect", { x: 0, y: 206, width: 640, height: 94, class: "g-asphalt rb-road" }), s("rect", { x: 0, y: 206, width: 640, height: 10, fill: "#000", opacity: .25 }), s("rect", { x: 0, y: 212, width: 640, height: 2.4, class: "g-line rb-road", fill: "var(--g-line)" })]);
+        if (wet) L.append(deco, [170, 470].map(function (x) { return s("ellipse", { cx: x, cy: 268, rx: 112, ry: 20, class: "rb-reflect" }); }));
+        if (st.weather === "snih") deco.appendChild(s("path", { d: "M0 206 H640 V226 Q560 220 470 228 T260 226 T0 230 Z M0 292 Q120 284 300 291 T640 286 V300 H0 Z", fill: "#f3f6f9", opacity: night ? .5 : .88 }));
         // počasí
         if (st.weather === "mlha") {
-          weather.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 300, fill: night ? "#9aa2ad" : "#f2f4f6", opacity: night ? .34 : .55 }));
-        } else if (st.weather === "dest" || st.weather === "husty") {
-          var n = st.weather === "husty" ? 90 : 30;
-          for (var k = 0; k < n; k++) {
-            var x = (k * 73) % 640, y = (k * 47) % 280;
-            weather.appendChild(s("line", { x1: x, y1: y, x2: x - 5, y2: y + 14, stroke: night ? "#9fb4d0" : "#6f8fb5", "stroke-width": 1.4, opacity: .7 }));
+          weather.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 300, fill: "url(#" + ids.fog + ")", opacity: night ? .42 : .82 }));
+        } else if (wet || st.weather === "snih") {
+          if (st.weather !== "dest") weather.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 300, fill: "#c3ccd6", opacity: night ? .12 : .3 }));
+          var fall = grp({ class: st.weather === "snih" ? "rb-snowfall" : "rb-rainfall" + (st.weather === "husty" ? " heavy" : "") });
+          var near = "", far = "", n = st.weather === "husty" ? 150 : st.weather === "snih" ? 120 : 60;
+          for (var k = 0; k < n; k++) { // dlaždice 640×300 nakreslená dvakrát nad sebou → padá bez konce
+            var x = (k * 73.7) % 680, y = (k * 47.3) % 300, big = k % 3 === 0;
+            [0, -300].forEach(function (o) {
+              var sx = (x + (o ? 34 : 0)).toFixed(1), sy = (y + o).toFixed(1);
+              if (st.weather === "snih") { var r = big ? 2.3 : 1.3, c = "M" + (sx - r) + " " + sy + " a" + r + " " + r + " 0 1 0 " + 2 * r + " 0 a" + r + " " + r + " 0 1 0 " + -2 * r + " 0 "; if (big) near += c; else far += c; }
+              else { var q = "M" + sx + " " + sy + (big ? " l-2.4 21 " : " l-1.5 13 "); if (big) near += q; else far += q; }
+            });
           }
-          if (st.weather === "husty") weather.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 300, fill: "#c7d0db", opacity: .22 }));
-        } else if (st.weather === "snih") {
-          for (var q = 0; q < 80; q++) weather.appendChild(s("circle", { cx: (q * 67) % 640, cy: (q * 53) % 290, r: 2.2, fill: "#fff", opacity: .9 }));
-          weather.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 300, fill: "#e8edf2", opacity: .25 }));
+          if (st.weather === "snih") L.append(fall, [s("path", { d: far, fill: "#fff", opacity: .7 }), s("path", { d: near, fill: "#fff", opacity: .95 })]);
+          else L.append(fall, [s("path", { d: far, stroke: "#dce8f4", "stroke-width": .8, opacity: .5 }), s("path", { d: near, stroke: "#eaf2fa", "stroke-width": 1.2, opacity: .6 })]);
+          weather.appendChild(fall);
         }
       }
 
@@ -336,33 +324,36 @@
         L.clear(strip);
         var night = st.time === "noc" || st.place === "tunel";
         strip.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 96, class: "g-grass" }));
-        strip.appendChild(s("rect", { x: 0, y: 14, width: 640, height: 68, class: "g-asphalt" }));
+        strip.appendChild(G.road({ x: 0, y: 14, w: 640, h: 68, edge: st.place.indexOf("obec") === 0 ? "curb" : "verge" }));
+        strip.appendChild(s("defs", null, [["Y", "#fff0a8", 250, .75], ["B", "#9cc2ff", 520, .7], ["F", "#fff3c4", 120, .7]].map(function (q) {
+          return s("linearGradient", { id: ids.fog + q[0], gradientUnits: "userSpaceOnUse", x1: 70, y1: 0, x2: 70 + q[2], y2: 0 }, s("stop", { offset: 0, "stop-color": q[1], "stop-opacity": q[3] }), s("stop", { offset: .5, "stop-color": q[1], "stop-opacity": q[3] * .5 }), s("stop", { offset: 1, "stop-color": q[1], "stop-opacity": q[3] * .06 }));
+        })));
         strip.appendChild(s("line", { x1: 0, y1: 48, x2: 640, y2: 48, class: "g-line", "stroke-dasharray": "16 12" }));
-        if (night) strip.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 96, fill: "#0b1020", opacity: .35 }));
+        if (night) strip.appendChild(s("rect", { x: 0, y: 0, width: 640, height: 96, fill: "#070b16", opacity: st.place === "obec-lit" || st.place === "tunel" ? .35 : .62 }));
         var L_ = res.lamps, cones = grp({ class: "rb-cones" });
         var stopped = st.sit === "porucha" || st.sit === "parkoviste";
         var x0 = 70, y = 66;
         if (!stopped) {
           if (lampShown(L_.dalk.st) || L_.dalk.st === "may") {
-            cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 6) + " L" + (x0 + 520) + " " + (y - 30) + " L" + (x0 + 520) + " " + (y + 18) + " L" + x0 + " " + (y + 6) + " Z", class: "rb-cone dalk" + (L_.dalk.st === "may" ? " may" : "") }));
+            cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 6) + " L" + (x0 + 520) + " " + (y - 30) + " L" + (x0 + 520) + " " + (y + 18) + " L" + x0 + " " + (y + 6) + " Z", class: "rb-cone dalk" + (L_.dalk.st === "may" ? " may" : ""), fill: "url(#" + ids.fog + "B)" }));
           }
           if (lampShown(L_.potk.st)) {
-            cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 6) + " L" + (x0 + 210) + " " + (y - 18) + " L" + (x0 + 250) + " " + (y + 14) + " L" + x0 + " " + (y + 6) + " Z", class: "rb-cone potk" }));
+            cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 6) + " L" + (x0 + 210) + " " + (y - 18) + " L" + (x0 + 250) + " " + (y + 14) + " L" + x0 + " " + (y + 6) + " Z", class: "rb-cone potk", fill: "url(#" + ids.fog + "Y)" }));
           }
-          if (L_.mlhaP.st === "may") cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 8) + " L" + (x0 + 110) + " " + (y - 24) + " L" + (x0 + 110) + " " + (y + 16) + " L" + x0 + " " + (y + 8) + " Z", class: "rb-cone fog" }));
+          if (L_.mlhaP.st === "may") cones.appendChild(s("path", { d: "M" + x0 + " " + (y - 8) + " L" + (x0 + 110) + " " + (y - 24) + " L" + (x0 + 110) + " " + (y + 16) + " L" + x0 + " " + (y + 8) + " Z", class: "rb-cone fog", fill: "url(#" + ids.fog + "F)" }));
         }
         strip.appendChild(cones);
         var me = G.car({ x: 50, y: y, angle: 90, color: G.COLORS.me, blink: L_.vystr.st === "on" ? "both" : null });
         strip.appendChild(me);
-        if (L_.mlhaZ.st === "on") strip.appendChild(s("circle", { cx: 29, cy: y - 6, r: 6, fill: "url(#" + ids.glowR + ")" }));
+        if (lampShown(L_.potk.st) && !stopped) [-7, 7].forEach(function (k) { L.append(strip, [G.glow(70, y + k, 7, "white"), G.glow(29, y + k, 6, "red")]); });
+        if (L_.mlhaZ.st === "on") strip.appendChild(G.glow(29, y - 6, 12, "red"));
         if (st.sit === "protijede") strip.appendChild(G.car({ x: 470, y: 31, angle: -90, color: G.COLORS.blue }));
         if (st.sit === "zavozidlem") strip.appendChild(G.car({ x: 190, y: 66, angle: 90, color: G.COLORS.green }));
         if (st.sit === "brzdi") { strip.appendChild(G.car({ x: 160, y: 66, angle: 90, color: G.COLORS.grey })); strip.appendChild(G.car({ x: 215, y: 66, angle: 90, color: G.COLORS.red })); }
         if (st.sit === "porucha") {
           // trojúhelník je ZA vozidlem – vozidlo stojí vpravo
-          me.setAttribute("transform", "translate(560 " + y + ") rotate(90)");
-          strip.appendChild(grp({ transform: "translate(" + (560 - (st.place === "dalnice" ? 500 : 250)) + " 74)" },
-            s("path", { d: "M0 -9 L8 6 L-8 6 Z", fill: "none", stroke: "#d43a2f", "stroke-width": 2.6, "stroke-linejoin": "round" })));
+          G.pose(me, 560, y, 90);
+          strip.appendChild(G.sideVehicle("triangle", { x: 560 - (st.place === "dalnice" ? 500 : 250), y: 80, scale: 36 }));
           strip.appendChild(txt(560 - (st.place === "dalnice" ? 500 : 250) / 2, 80, st.place === "dalnice" ? "≥ 100 m" : "≥ 50 m", { size: 11, fill: "#ffffff" }));
         }
         if (st.sit === "parkoviste") {
@@ -447,10 +438,13 @@
         svg = svgRoot("0 0 640 " + H, "Dálnice s " + lanes + " pruhy, kolona stojících vozidel");
         svg.appendChild(s("rect", { x: 0, y: 0, width: 640, height: H, class: "g-grass" }));
         // střední dělicí pás se svodidlem
-        svg.appendChild(s("rect", { x: 0, y: 0, width: 640, height: TOP - 8, class: "rb-median" }));
-        svg.appendChild(s("path", { d: "M0 " + (TOP - 10) + " H640", stroke: "#a9b0ba", "stroke-width": 3 }));
-        svg.appendChild(txt(8, 15, "střední dělicí pás", { anchor: "start", size: 11, weight: 600, cls: "rb-cap" }));
+        svg.appendChild(s("rect", { x: 0, y: TOP - 11, width: 640, height: lanes * LW + SH + 8, class: "g-verge" }));
         svg.appendChild(s("rect", { x: 0, y: TOP - 8, width: 640, height: lanes * LW + 8 + SH - 6, class: "g-asphalt" }));
+        for (var kw = 0; kw < lanes; kw++) [.32, .68].forEach(function (q) { svg.appendChild(s("path", { d: "M0 " + (TOP + (kw + q) * LW) + " H640", class: "g-wear" })); });
+        var posts = "";
+        for (var px = 12; px < 640; px += 32) posts += "M" + px + " " + (TOP - 19) + " v5 ";
+        L.append(svg, [s("path", { d: "M0 " + (TOP - 12.5) + " H640", stroke: "#000", "stroke-width": 3, opacity: .28 }), s("path", { d: posts, stroke: "#6f767f", "stroke-width": 3 }), s("path", { d: "M0 " + (TOP - 15) + " H640", stroke: "#9aa1aa", "stroke-width": 3.4, class: "g-dimmable" }), s("path", { d: "M0 " + (TOP - 16) + " H640", stroke: "#e3e7eb", "stroke-width": 1, class: "g-dimmable" })]);
+        svg.appendChild(txt(8, 13, "střední dělicí pás", { anchor: "start", size: 11, weight: 700, cls: "rb-cap" }));
         svg.appendChild(s("line", { x1: 0, y1: TOP - 4, x2: 640, y2: TOP - 4, class: "g-line" }));
         for (var k = 1; k < lanes; k++) svg.appendChild(s("line", { x1: 0, y1: TOP + k * LW, x2: 640, y2: TOP + k * LW, class: "g-line", "stroke-dasharray": "18 14" }));
         var yS = TOP + lanes * LW;
@@ -459,20 +453,17 @@
         laneGroups = [];
         var cols = [G.COLORS.blue, G.COLORS.grey, G.COLORS.red, G.COLORS.green, G.COLORS.white, G.COLORS.yellow, G.COLORS.teal, G.COLORS.purple];
         for (var i2 = 0; i2 < lanes; i2++) {
-          var lg = grp({ class: "rb-lane-cars" });
+          var lg = [];
           var cy = TOP + i2 * LW + LW / 2;
           [150, 250, 350, 450, 560].forEach(function (x, j) {
-            if (i2 === lanes - 1 && j === 2) lg.appendChild(G.truck({ x: x + 10, y: cy, angle: 90 }));
-            else lg.appendChild(G.car({ x: x + (i2 % 2) * 22, y: cy, angle: 90, color: cols[(i2 * 3 + j) % cols.length] }));
+            var tr = i2 === lanes - 1 && j === 2, cx = tr ? x + 10 : x + (i2 % 2) * 22;
+            var el_ = tr ? G.truck({ x: cx, y: cy, angle: 90, cls: "g-braking" }) : G.car({ x: cx, y: cy, angle: 90, color: cols[(i2 * 3 + j) % cols.length], cls: "g-braking" });
+            svg.appendChild(el_);
+            lg.push({ el: el_, x: cx, y: cy, off: 0, run: 0, wait: (4 - j) * 130 + (j * 53) % 90 }); // první uhýbá ten vpředu
           });
-          svg.appendChild(lg);
           laneGroups.push(lg);
         }
-        amb = grp({ class: "rb-amb" });
-        var ambCar = G.car({ x: 0, y: 0, angle: 0, color: G.COLORS.ambulance, beacon: true });
-        amb.appendChild(ambCar);
-        amb.appendChild(s("rect", { x: -10, y: 4, width: 20, height: 3, fill: "#d43a2f", transform: "" }));
-        amb.setAttribute("transform", "translate(30 " + (TOP + LW) + ") rotate(90)");
+        amb = G.car({ x: 30, y: TOP + LW, angle: 90, color: G.COLORS.ambulance, ambulance: true, beacon: true });
         svg.appendChild(amb);
         L.clear(stage); stage.appendChild(svg);
         // ovládání pruhů
@@ -485,13 +476,28 @@
             moves[i] = moves[i] === m ? 0 : m;
             bl.setAttribute("aria-pressed", moves[i] === -1 ? "true" : "false");
             br.setAttribute("aria-pressed", moves[i] === 1 ? "true" : "false");
-            laneGroups[i].style.transform = "translateY(" + (moves[i] * 13) + "px)";
+            laneGroups[i].forEach(function (c) { shift(c, moves[i] * 13); });
             result.hidden = true;
           }
           bl.addEventListener("click", function () { setMove(-1); });
           br.addEventListener("click", function () { setMove(1); });
           laneCtl.appendChild(h("div", { class: "rb-lane-row" }, h("b", { text: laneName(i) }), h("div", { class: "w-chips" }, bl, br)));
         })(i3);
+      }
+      /** Auto popojede a stočí se ke straně (dy jednotek od osy pruhu); vrací se couvnutím stejnou cestou. */
+      function shift(c, off) {
+        var from = c.off, id = ++c.run, ms = 900, creep = 9, wait = reduced() ? 0 : c.wait;
+        function put(k) {
+          if (id !== c.run) return;
+          var e = k * k * (3 - 2 * k), o = from + (off - from) * e, dir = Math.abs(off) >= Math.abs(from) ? 1 : -1;
+          c.off = o;
+          G.pose(c.el, c.x + Math.abs(o) / 13 * creep, c.y + o, 90 + dir * (off - from) * 1.5 * Math.sin(Math.PI * k));
+        }
+        setTimeout(function () {
+          if (id !== c.run || !c.el.isConnected) return;
+          c.el.classList.remove("g-braking");
+          G.tween(c.el, ms, put).then(function () { if (id === c.run) c.el.classList.add("g-braking"); });
+        }, wait);
       }
       function check() {
         var want = lanes === 2 ? [-1, 1] : [-1, 1, 1];
@@ -509,7 +515,7 @@
         busy = true;
         var y = TOP + LW;
         var d = r.ok ? "M-30 " + y + " L680 " + y : "M-30 " + y + " L95 " + y;
-        G.animateAlong(amb, d, r.ok ? 3200 : 1400).then(function () {
+        G.drive(amb, d, r.ok ? 3400 : 1600, { stop: !r.ok, from: 90 }).then(function () {
           busy = false;
           result.hidden = false;
           result.className = "w-result " + (r.ok ? "good" : "bad");
@@ -619,15 +625,14 @@
         svg.appendChild(s("rect", { x: 0, y: 0, width: 420, height: 300, class: "g-grass" }));
         // domy
         [[10, 10, 90, 60], [120, 10, 80, 56], [320, 10, 90, 64], [10, 230, 110, 60], [300, 236, 110, 54]].forEach(function (b) {
-          svg.appendChild(s("rect", { x: b[0], y: b[1], width: b[2], height: b[3], rx: 4, class: "rb-roof" }));
-          svg.appendChild(s("path", { d: "M" + b[0] + " " + (b[1] + b[3] / 2) + " H" + (b[0] + b[2]), class: "rb-ridge" }));
+          svg.appendChild(G.house({ x: b[0], y: b[1], w: b[2], h: b[3] }));
         });
         // ulice – v zónách bez obrubníků: jednolitá plocha
         svg.appendChild(s("rect", { x: 0, y: 86, width: 420, height: 130, class: paved ? "rb-paving" : "rb-shared" }));
-        if (paved) for (var i = 0; i < 420; i += 28) svg.appendChild(s("path", { d: "M" + i + " 86 V216", class: "rb-pave-line" }));
-        else svg.appendChild(s("path", { d: "M0 100 H420 M0 202 H420", class: "rb-gutter" }));
+        svg.appendChild(s("path", { d: "M0 86 H420 M0 216 H420", class: "rb-pave-line" }));
+        if (!paved) svg.appendChild(s("path", { d: "M0 100 H420 M0 202 H420", class: "rb-gutter" }));
         // stromy
-        [[230, 40], [270, 262], [150, 258]].forEach(function (t) { svg.appendChild(s("circle", { cx: t[0], cy: t[1], r: 16, class: "rb-tree" })); });
+        [[232, 38, 19], [286, 48, 14], [270, 260, 19], [152, 262, 17], [212, 268, 13]].forEach(function (t) { svg.appendChild(G.tree({ x: t[0], y: t[1], r: t[2] })); });
         var items = {};
         // parkovací stání
         var park = grp({ class: "rb-z rb-z-park" });
@@ -654,26 +659,26 @@
         var stop = grp({ class: "rb-z rb-z-stop" });
         if (zone !== "pesi" || true) {
           stop.appendChild(G.car({ x: 50, y: 118, angle: 90, color: G.COLORS.green, blink: "right" }));
-          stop.appendChild(G.pedestrian({ x: 52, y: 96, color: "#1f9aa8" }));
+          stop.appendChild(G.pedestrian({ x: 60, y: 97, color: "#1f9aa8", angle: 0, scale: 1.15 }));
         }
         svg.appendChild(stop); items.stop = stop;
         // chodci po celé šířce
         var walk = grp({ class: "rb-z rb-z-walk" });
-        [[200, 150], [216, 158], [175, 190], [360, 150]].forEach(function (p, j) { walk.appendChild(G.pedestrian({ x: p[0], y: p[1], angle: j % 2 ? 90 : -90, color: j % 2 ? "#7a4fc9" : "#c0392b" })); });
-        if (zone === "sdilena") walk.appendChild(G.bike({ x: 250, y: 160, angle: -90 }));
+        [[184, 134, -90, "#c0392b"], [214, 158, 90, "#7a4fc9"], [170, 194, 90, "#2f6fd4"], [372, 162, -90, "#e8e3d6"]].forEach(function (p, j) { walk.appendChild(G.pedestrian({ x: p[0], y: p[1], angle: p[2], color: p[3], look: j, scale: 1.15 })); });
+        if (zone === "sdilena") walk.appendChild(G.bike({ x: 262, y: 160, angle: -90, scale: 1.4 }));
         svg.appendChild(walk); items.walk = walk;
         // děti a míč
         var kids = grp({ class: "rb-z rb-z-kids" + (zone === "obytna" ? "" : " is-no") });
-        kids.appendChild(G.pedestrian({ x: 300, y: 172, color: "#e9b50f", scale: .8 }));
-        kids.appendChild(G.pedestrian({ x: 330, y: 160, color: "#2f9d5b", scale: .8 }));
-        kids.appendChild(s("circle", { cx: 316, cy: 176, r: 4, fill: "#ffffff", stroke: "#d43a2f", "stroke-width": 1.5 }));
-        if (zone !== "obytna") kids.appendChild(s("path", { d: "M292 150 L342 186 M342 150 L292 186", stroke: "#d43a2f", "stroke-width": 4, "stroke-linecap": "round" }));
+        kids.appendChild(G.pedestrian({ x: 290, y: 176, color: "#e9b50f", child: true, angle: 90, look: 1, scale: 1.5 }));
+        kids.appendChild(G.pedestrian({ x: 338, y: 174, color: "#2f9d5b", child: true, angle: -90, look: 0, scale: 1.5 }));
+        kids.appendChild(G.ball(314, 184, 4));
+        if (zone !== "obytna") kids.appendChild(s("path", { d: "M288 156 L340 190 M340 156 L288 190", stroke: "#d43a2f", "stroke-width": 4, "stroke-linecap": "round" }));
         if (zone !== "sdilena") { svg.appendChild(kids); items.kids = kids; }
         else { items.kids = kids; }
         // vjezd / výjezd – okraj vlevo dole
         var entry = grp({ class: "rb-z rb-z-entry" });
-        entry.appendChild(s("rect", { x: 384, y: 92, width: 30, height: 40, rx: 3, fill: "#1f5fae", stroke: "#fff", "stroke-width": 1.5 }));
-        entry.appendChild(txt(399, 116, zone === "pesi" ? "IZ6" : zone === "obytna" ? "IZ5" : "IZ10", { size: 8, fill: "#fff" }));
+        entry.appendChild(s("rect", { x: 393, y: 104, width: 3, height: 34, fill: "#8a919c" }));
+        entry.appendChild(G.postSign({ obytna: "IZ5a", pesi: "IZ6a", sdilena: "IZ10a" }[zone], 394, 106, 38));
         svg.appendChild(entry); items.entry = entry;
         var exit = grp({ class: "rb-z rb-z-exit" });
         exit.appendChild(s("path", { d: "M10 190 L36 190 L23 212 Z", fill: "#fff", stroke: "#d43a2f", "stroke-width": 3, "stroke-linejoin": "round" }));
@@ -715,44 +720,43 @@
   /* =====================================================================
    * 4) towing-check – je vlečení v pořádku?
    * ===================================================================== */
+  var TOW_M = 34.8; // jednotek na metr v boční scéně vlečení
   function sideVehicle(kind, x, color, o) {
-    // x = zadní konec, směr jízdy doprava, základna y = 150; vrací {g, len}
+    // x = zadní konec, směr jízdy doprava, vozovka y = 163; vrací {g, len}
     o = o || {};
-    var g = grp({ class: "rb-side" });
-    var dark = color === "#f1f1ee" ? "#9aa1ab" : "rgba(0,0,0,.25)";
-    function wheel(cx) { g.appendChild(s("circle", { cx: cx, cy: 150, r: 13, fill: "#1e2127" })); g.appendChild(s("circle", { cx: cx, cy: 150, r: 5, fill: "#a9b0ba" })); }
+    var G = root.Gfx, g = grp({ class: "rb-side" });
     if (kind === "moto" || kind === "moped") {
-      var len = kind === "moto" ? 72 : 60;
-      g.appendChild(s("path", { d: "M" + (x + 8) + " 140 L" + (x + len * .45) + " 118 L" + (x + len - 12) + " 116 L" + (x + len - 4) + " 140 Z", fill: color }));
-      g.appendChild(s("rect", { x: x + len * .3, y: 108, width: 24, height: 7, rx: 3, fill: "#2a2e35" }));
-      g.appendChild(s("circle", { cx: x + len * .5, cy: 92, r: 9, fill: "#2a2e35" }));
-      g.appendChild(s("path", { d: "M" + (x + len * .48) + " 100 L" + (x + len * .45) + " 116", stroke: "#2a2e35", "stroke-width": 8, "stroke-linecap": "round" }));
-      wheel(x + 12); wheel(x + len - 10);
-      return { g: g, len: len, hook: 128 };
+      var len = kind === "moto" ? 72 : 63;
+      if (kind === "moto") g.appendChild(G.motoSide({ x: x, y: 163, scale: len / 74, color: color }));
+      else g.appendChild(G.sideVehicle("mopedrider", { x: x + len / 2, y: 163, scale: TOW_M, color: color }));
+      if (o.lights) g.appendChild(G.glow(x + len - 4, 163 - .86 * TOW_M, 13, "white"));
+      return { g: g, len: len };
     }
     if (kind === "bus") {
-      var lb = 230;
-      g.appendChild(s("rect", { x: x, y: 70, width: lb, height: 72, rx: 8, fill: "#e9b50f", stroke: "#9a7a00", "stroke-width": 1 }));
-      for (var i = 0; i < 6; i++) g.appendChild(s("rect", { x: x + 12 + i * 34, y: 80, width: 26, height: 24, rx: 3, fill: "#9cc7de" }));
-      if (o.passengers) for (var j = 0; j < 4; j++) g.appendChild(s("circle", { cx: x + 30 + j * 44, cy: 94, r: 6, fill: "#5b4b3b" }));
-      wheel(x + 36); wheel(x + lb - 40);
-      return { g: g, len: lb, hook: 128 };
+      var k = 26, bus = G.sideVehicle("bus", { x: x + 5.5 * k, y: 163, scale: k, color: "#e9b50f" });
+      if (o.passengers) [[-470, 0], [-410, 1], [-300, 2], [-240, 3], [-130, 1], [100, 0], [190, 3], [310, 2]].forEach(function (p) { // cestující za tónovaným sklem
+        L.append(bus, [s("path", { d: "M" + (p[0] - 26) + " -140 q2 -34 26 -34 q24 0 26 34 z", fill: ["#a8453b", "#3b7f58", "#8f9bb0", "#7a5fa8"][p[1]], opacity: .75 }),
+          s("ellipse", { cx: p[0], cy: -190, rx: 12.5, ry: 16, fill: ["#c99b78", "#a8764f", "#c99b78", "#7a4f35"][p[1]], opacity: .85 }), s("path", { d: "M" + (p[0] - 13.5) + " -190 a13.5 17 0 0 1 27 -2 q-13 -7 -27 2 z", fill: "#2a1d16", opacity: .9 })]);
+      });
+      g.appendChild(bus);
+      return { g: g, len: 11.05 * k };
     }
-    var lc = 146;
-    g.appendChild(s("path", { d: "M" + (x + 4) + " 142 L" + (x + 2) + " 112 Q" + (x + 4) + " 104 " + (x + 16) + " 102 L" + (x + 34) + " 100 L" + (x + 52) + " 78 Q" + (x + 56) + " 74 " + (x + 64) + " 74 L" + (x + 98) + " 74 Q" + (x + 106) + " 74 " + (x + 112) + " 80 L" + (x + 126) + " 100 L" + (x + 138) + " 104 Q" + (x + 146) + " 108 " + (x + 146) + " 118 L" + (x + 145) + " 142 Z", fill: color, stroke: dark, "stroke-width": 1 }));
-    g.appendChild(s("path", { d: "M" + (x + 38) + " 99 L" + (x + 55) + " 80 L" + (x + 76) + " 80 L" + (x + 76) + " 99 Z", fill: "#9cc7de" }));
-    g.appendChild(s("path", { d: "M" + (x + 80) + " 99 L" + (x + 80) + " 80 L" + (x + 99) + " 80 L" + (x + 116) + " 99 Z", fill: "#9cc7de" }));
-    g.appendChild(s("rect", { x: x + 139, y: 108, width: 7, height: 6, rx: 2, class: "rb-hl-lamp" + (o.lights ? " on" : "") }));
-    g.appendChild(s("rect", { x: x + 1, y: 108, width: 5, height: 7, rx: 2, fill: o.lights ? "#ff3b2f" : "#8c2a24" }));
-    if (o.lights) g.appendChild(s("path", { d: "M" + (x + 146) + " 111 l44 -10 v22 Z", fill: "#fff6c0", opacity: .45 }));
-    if (o.triangle) g.appendChild(grp({ transform: "translate(" + (x + 44) + " 92)" }, s("path", { d: "M0 -6 L6 5 L-6 5 Z", fill: "none", stroke: "#d43a2f", "stroke-width": 2.2, "stroke-linejoin": "round" })));
-    wheel(x + 30); wheel(x + 116);
-    return { g: g, len: lc, hook: 128 };
+    if (o.lights) g.appendChild(s("path", { d: "M" + (x + 143) + " 137 L" + (x + 236) + " 122 V163 L" + (x + 143) + " 140 Z", fill: "url(#g-beam-h)" }));
+    g.appendChild(G.carSide({ x: x, y: 163, color: color, lights: o.lights }));
+    if (o.triangle) g.appendChild(G.sideVehicle("triangle", { x: x + 9, y: 136, scale: 26, shadow: false }));
+    return { g: g, len: 146 };
+  }
+
+  /** Červený praporek zavěšený v bodě (x, y): dir −1 vlevo, 1 vpravo; size = strana. */
+  function flag(x, y, dir, size) {
+    var a = size, d = "M0 0 Q" + dir * a * .3 + " " + -a * .08 + " " + dir * a * .55 + " " + a * .04 + " T" + dir * a + " " + a * .02 + " Q" + dir * a * .94 + " " + a * .5 + " " + dir * a * 1.02 + " " + a + " Q" + dir * a * .7 + " " + a * 1.1 + " " + dir * a * .45 + " " + a * 1.02 + " T0 " + a * 1.04 + " Z";
+    return grp({ class: "rb-flag", transform: "translate(" + x + " " + y + ")" }, s("path", { d: d, fill: "#d8291d" }), s("path", { d: "M" + dir * a * .3 + " 0 q" + dir * a * .08 + " " + a * .5 + " 0 " + a + " M" + dir * a * .72 + " " + a * .05 + " q" + dir * a * .07 + " " + a * .5 + " 0 " + a * .96, stroke: "#7d120b", "stroke-width": a * .1, opacity: .35, fill: "none" }), s("path", { d: "M" + dir * a * .5 + " " + a * .04 + " q" + dir * a * .07 + " " + a * .5 + " 0 " + a * .96, stroke: "#ff8a7c", "stroke-width": a * .1, opacity: .5, fill: "none" }));
   }
 
   L.widget("towing-check", {
     title: "Vlečení – je to podle pravidel?",
     mount: function (el, ctx) {
+      var G = ctx.gfx;
       var st = { link: "tyc", dist: 3, speed: 50, tower: "auto", towed: "auto", road: "silnice",
         steer: true, brakes: true, heavier: false, marked: true, triangle: true, lights: true, agreed: true };
       var stripeId = uid("stripe");
@@ -807,42 +811,37 @@
         L.clear(svg);
         var W = 660;
         svg.appendChild(s("defs", null, s("pattern", { id: stripeId, width: 12, height: 6, patternUnits: "userSpaceOnUse" },
-          s("rect", { width: 6, height: 6, fill: "#d43a2f" }), s("rect", { x: 6, width: 6, height: 6, fill: "#ffffff" }))));
-        var bg = s("rect", { x: 0, y: 0, width: W, height: 190, class: "rb-tow-bg" });
-        var road = s("rect", { x: 0, y: 160, width: W, height: 30, class: "g-asphalt" });
-        var lane = s("line", { x1: 0, y1: 176, x2: W, y2: 176, class: "g-line", "stroke-dasharray": "18 14" });
-        L.append(svg, [bg, road, lane]);
-        var PX = 32;
+          s("rect", { width: 6, height: 6, fill: "#d43a2f" }), s("rect", { x: 6, width: 6, height: 6, fill: "#ffffff" })),
+          s("linearGradient", { id: stripeId + "h", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": .45 }), s("stop", { offset: .4, "stop-color": "#fff", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#000", "stop-opacity": .45 }))));
+        var PX = TOW_M, TR = 112; // TR = délka přívěsu i s ojí
         var towerKind = st.tower === "privěs" ? "auto" : st.tower;
         var towedKind = st.towed === "privěs" ? "auto" : st.towed;
-        var towerLen = towerKind === "moto" ? 72 : towerKind === "moped" ? 60 : 146;
-        var towedLen = towedKind === "bus" ? 230 : towedKind === "moto" ? 72 : 146;
+        var towerLen = towerKind === "moto" ? 72 : towerKind === "moped" ? 63 : 146;
+        var towedLen = towedKind === "bus" ? 287 : towedKind === "moto" ? 72 : 146, towedTr = st.towed === "privěs" ? TR : 0;
         var gap = Math.max(4, st.dist * PX);
-        var total = towedLen + gap + towerLen + (st.tower === "privěs" ? 70 : 0);
+        var total = towedTr + towedLen + gap + towerLen + (st.tower === "privěs" ? TR : 0);
         W = Math.max(660, total + 12);
         var x0 = Math.max(6, (W - total) / 2);
         svg.setAttribute("viewBox", "0 0 " + W + " 190");
-        bg.setAttribute("width", W); road.setAttribute("width", W); lane.setAttribute("x2", W);
-        var towedX = x0, linkA = towedX + towedLen, linkB = linkA + gap;
+        L.append(svg, [G.backdrop({ w: W, y: 156, h: 156 }), s("rect", { x: 0, y: 150, width: W, height: 8, class: "g-grass" }), s("rect", { x: 0, y: 156, width: W, height: 3, class: "g-verge" }),
+          s("rect", { x: 0, y: 158, width: W, height: 32, class: "g-asphalt" }), s("line", { x1: 0, y1: 174, x2: W, y2: 174, class: "g-line", "stroke-dasharray": "26 18", "stroke-width": 1.8 })]);
+        if (towedTr) svg.appendChild(G.sideVehicle("trailer", { x: x0 + 1.17 * PX, y: 163, scale: PX }));
+        var towedX = x0 + towedTr, linkA = towedX + towedLen, linkB = linkA + gap;
         var towed = sideVehicle(towedKind, towedX, "#2f6fd4", { triangle: st.triangle, passengers: st.towed === "bus" });
         svg.appendChild(towed.g);
-        var towerX = linkB + (st.tower === "privěs" ? 70 : 0);
-        if (st.tower === "privěs") {
-          svg.appendChild(s("rect", { x: linkB, y: 104, width: 60, height: 36, rx: 4, fill: "#8a919c", stroke: "#5d6470" }));
-          svg.appendChild(s("circle", { cx: linkB + 30, cy: 150, r: 11, fill: "#1e2127" }));
-          svg.appendChild(s("path", { d: "M" + (linkB + 60) + " 128 H" + towerX, stroke: "#5d6470", "stroke-width": 3 }));
-        }
+        var towerX = linkB + (st.tower === "privěs" ? TR : 0);
+        if (st.tower === "privěs") svg.appendChild(G.sideVehicle("trailer", { x: linkB + 1.17 * PX, y: 163, scale: PX }));
         var tower = sideVehicle(towerKind, towerX, "#e8742a", { lights: st.lights });
         svg.appendChild(tower.g);
         // spojnice
         var okD = st.dist >= (st.link === "tyc" ? 1 : 2.5) && st.dist <= 6;
         if (st.link === "tyc") {
-          svg.appendChild(s("rect", { x: linkA, y: 125, width: gap, height: 6, rx: 2, fill: st.marked ? "url(#" + stripeId + ")" : "#6c7380", stroke: "#5d6470", "stroke-width": .8 }));
+          L.append(svg, [s("rect", { x: linkA - 3, y: 146, width: gap + 6, height: 4.6, rx: 2.2, fill: st.marked ? "url(#" + stripeId + ")" : "#7d848e" }), s("rect", { x: linkA - 3, y: 146, width: gap + 6, height: 4.6, rx: 2.2, fill: "url(#" + stripeId + "h)" }),
+            s("circle", { cx: linkA - 2, cy: 148.3, r: 3.2, fill: "none", stroke: "#3a3f47", "stroke-width": 1.8 }), s("circle", { cx: linkB + 2, cy: 148.3, r: 3.2, fill: "none", stroke: "#3a3f47", "stroke-width": 1.8 })]);
         } else {
-          var mid = (linkA + linkB) / 2, sag = Math.min(16, gap / 6);
-          svg.appendChild(s("path", { d: "M" + linkA + " 128 Q" + mid + " " + (128 + sag * 2) + " " + linkB + " 128", fill: "none", stroke: "#3a3f47", "stroke-width": 2.6 }));
-          if (st.marked) svg.appendChild(grp({ transform: "translate(" + mid + " " + (128 + sag) + ")" },
-            s("path", { d: "M0 0 V-6", stroke: "#3a3f47", "stroke-width": 1.4 }), s("rect", { x: 0, y: -18, width: 13, height: 13, fill: "#d43a2f", stroke: "#8c1d16", "stroke-width": .8 })));
+          var mid = (linkA + linkB) / 2, sag = Math.min(7, gap / 14), rope = "M" + (linkA - 2) + " 148 Q" + mid + " " + (148 + sag * 2) + " " + (linkB + 2) + " 148";
+          L.append(svg, [s("path", { d: rope, fill: "none", stroke: "#1d4f9e", "stroke-width": 3 }), s("path", { d: rope, fill: "none", stroke: "#dfe7f2", "stroke-width": 1.4, "stroke-dasharray": "2.4 3.6" })]);
+          if (st.marked) svg.appendChild(flag(mid, 148 + sag, 1, 13)); // praporek visí z lana
         }
         // kóta
         var kc = okD ? "var(--good)" : "var(--bad)";
@@ -850,12 +849,12 @@
         svg.appendChild(s("text", { x: (linkA + linkB) / 2, y: 46, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: kc, "font-family": "system-ui, sans-serif", text: st.dist.toLocaleString("cs-CZ") + " m" }));
         // tachometr
         var sc = st.speed <= 60 ? "var(--good)" : "var(--bad)";
-        svg.appendChild(grp({ transform: "translate(34 30)" },
+        svg.appendChild(grp({ transform: "translate(34 30)", class: "rb-tow-badge" },
           s("circle", { r: 22, fill: "var(--surface)", stroke: sc, "stroke-width": 3 }),
           s("text", { y: 5, "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: sc, "font-family": "system-ui, sans-serif", text: String(st.speed) }),
           s("text", { y: 16, "text-anchor": "middle", "font-size": 7, fill: "currentColor", "font-family": "system-ui, sans-serif", text: "km/h" })));
-        svg.appendChild(txt(towedX + towedLen / 2, 186, "vlečené", { size: 11, fill: "#ffffff" }));
-        svg.appendChild(txt(towerX + (towerKind === "auto" ? 73 : 36), 186, "vlečné", { size: 11, fill: "#ffffff" }));
+        svg.appendChild(txt(towedX + towedLen / 2, 187, "vlečené", { size: 11, fill: "#ffffff" }));
+        svg.appendChild(txt(towerX + (towerKind === "auto" ? 73 : 36), 187, "vlečné", { size: 11, fill: "#ffffff" }));
       }
       function upd() {
         draw();
@@ -894,39 +893,43 @@
       var list = h("ul", { class: "rb-checks", "aria-live": "polite" });
       wrap.appendChild(list);
 
+      var PX = 55, SK = 60.6; // jednotek na metr (kóty) a měřítko pick-upu, aby byl v obou pohledech stejně dlouhý (5,2 m)
+      function lampOn(svgEl, x, y, col, r) { L.append(svgEl, [ctx.gfx.glow(x, y, r || 17, col), s("circle", { cx: x, cy: y, r: 3.6, fill: col === "red" ? "#ff5a4c" : "#fffdf0" })]); }
       function mark(svgEl, x, y, dir, isFront) {
         // dir: -1 vlevo (zadní konec), +1 vpravo (přední konec)
-        if (!st.night) {
-          svgEl.appendChild(s("path", { d: "M" + x + " " + y + " v24", stroke: "#3a3f47", "stroke-width": 1.4 }));
-          svgEl.appendChild(s("rect", { x: dir < 0 ? x - 18 : x, y: y + 4, width: 18, height: 18, fill: "#d43a2f", stroke: "#8c1d16", "stroke-width": .8, class: "rb-flag" }));
-          return;
-        }
+        if (!st.night) { svgEl.appendChild(flag(x, y - 2, dir, 20)); return; }
         var low = 122; // 1,5 m nad vozovkou (vozovka y = 190, 1 m = 55 px)
-        svgEl.appendChild(s("path", { d: "M" + x + " " + y + " V" + (low + 12), stroke: "#3a3f47", "stroke-width": 1.6 }));
-        var col = isFront ? "#fffbe0" : "#ff3b2f";
-        svgEl.appendChild(s("circle", { cx: x, cy: low + 4, r: 14, fill: col, opacity: .35 }));
-        svgEl.appendChild(s("circle", { cx: x, cy: low + 4, r: 5, fill: col, stroke: "#3a3f47", "stroke-width": 1 }));
-        svgEl.appendChild(s("rect", { x: x - 6, y: low + 13, width: 12, height: 8, rx: 1.5, fill: isFront ? "#f4f4f0" : "#c8271c", stroke: "#3a3f47", "stroke-width": 1 }));
+        svgEl.appendChild(s("path", { d: "M" + x + " " + y + " V" + (low + 12), stroke: "#aab3c5", "stroke-width": 1.6 }));
+        lampOn(svgEl, x, low + 4, isFront ? "white" : "red", 22);
+        svgEl.appendChild(s("rect", { x: x - 6, y: low + 13, width: 12, height: 8, rx: 1.5, fill: isFront ? "#f4f4f0" : "#c8271c", stroke: "#20242b", "stroke-width": 1 }));
+      }
+      /** Svazek prken: světlejší hrany, léta a čela. */
+      function boards(x, y, w, hh, n) {
+        var out = grp({ class: "rb-boards" }), t = hh / n;
+        for (var i = 0; i < n; i++) {
+          var o = (i * 7) % 5 - 2, yy = y + i * t;
+          L.append(out, [s("rect", { x: x + (i ? Math.abs(o) : 0), y: yy, width: w - (i ? Math.abs(o) * 2 : 0), height: t - .5, rx: .6, fill: "url(#g-wood)" }), s("path", { d: "M" + (x + 6) + " " + (yy + t * .45) + " q" + w * .3 + " " + (i % 2 ? .9 : -.9) + " " + w * .62 + " 0 t" + (w * .32) + " .4", stroke: "#7a4f22", "stroke-width": .5, opacity: .55, fill: "none" })]);
+        }
+        return out;
       }
 
       function drawSide() {
         L.clear(side);
-        var PX = 55, ground = 190;
-        side.appendChild(s("rect", { x: 0, y: 0, width: 720, height: 210, class: st.night ? "rb-load-bg night" : "rb-load-bg" }));
-        side.appendChild(s("rect", { x: 0, y: ground, width: 720, height: 20, class: "g-asphalt" }));
+        var ground = 190, G = ctx.gfx;
+        L.append(side, [G.backdrop({ w: 720, y: 184, h: 184, night: st.night }), s("rect", { x: 0, y: 178, width: 720, height: 8, class: "g-grass" + (st.night ? " rb-nightfall" : "") }), s("rect", { x: 0, y: 185, width: 720, height: 25, class: "g-asphalt" + (st.night ? " rb-nightfall" : "") })]);
         var vx0 = 190, vlen = 5.2 * PX, vx1 = vx0 + vlen; // zadní a přední konec vozidla
-        // pickup: korba vzadu, kabina vpředu
-        side.appendChild(s("path", { d: "M" + vx0 + " 176 V128 H" + (vx0 + 150) + " V100 L" + (vx0 + 178) + " 78 H" + (vx0 + 236) + " L" + (vx0 + 262) + " 118 L" + (vx1 - 4) + " 128 Q" + vx1 + " 132 " + vx1 + " 140 V176 Z", fill: "#e8742a", stroke: "#b45412", "stroke-width": 1 }));
-        side.appendChild(s("path", { d: "M" + (vx0 + 182) + " 84 H" + (vx0 + 232) + " L" + (vx0 + 254) + " 116 H" + (vx0 + 176) + " Z", fill: "#9cc7de" }));
-        side.appendChild(s("rect", { x: vx1 - 8, y: 132, width: 8, height: 7, rx: 2, class: "rb-hl-lamp" + (st.night ? " on" : "") }));
-        side.appendChild(s("rect", { x: vx0, y: 132, width: 5, height: 9, rx: 2, fill: st.night ? "#ff3b2f" : "#8c2a24" }));
-        [vx0 + 52, vx1 - 52].forEach(function (cx) { side.appendChild(s("circle", { cx: cx, cy: 176, r: 15, fill: "#1e2127" })); side.appendChild(s("circle", { cx: cx, cy: 176, r: 6, fill: "#a9b0ba" })); });
-        // nosič a náklad (prkna)
-        side.appendChild(s("path", { d: "M" + (vx0 + 4) + " 128 V70 M" + (vx0 + 180) + " 78 V70", stroke: "#3a3f47", "stroke-width": 3 }));
+        var car = G.sideVehicle("pickup", { x: vx0 + 2.523 * SK, y: ground, scale: SK, color: "#e8742a" });
+        if (st.night) car.classList.add("rb-nightcar");
+        // nosič: stojky na korbě a střeše
+        side.appendChild(s("path", { d: "M" + (vx0 + 10) + " 130 V82 M" + (vx0 + 60) + " 130 V82 M" + (vx0 + 128) + " 90 V82 M" + (vx0 + 172) + " 88 V82 M" + (vx0 + 6) + " 82 H" + (vx0 + 178), stroke: st.night ? "#59616d" : "#2f343c", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }));
+        side.appendChild(car);
+        if (st.night) { lampOn(side, vx1 - 5, 141, "white", 20); lampOn(side, vx0 + 3, 138, "red", 14); side.appendChild(s("path", { d: "M" + (vx1 - 2) + " 139 L" + (vx1 + 190) + " 122 V190 H" + (vx1 + 70) + " L" + (vx1 - 2) + " 143 Z", fill: "url(#g-beam-h)" })); }
         var xL = vx0 - st.rear * PX, xR = vx1 + st.front * PX;
         if (st.front === 0) xR = vx1 - 10;
-        side.appendChild(s("rect", { x: xL, y: 58, width: xR - xL, height: 12, rx: 2, fill: "#c99a5b", stroke: "#8a6232", "stroke-width": 1 }));
-        side.appendChild(s("path", { d: "M" + xL + " 64 H" + xR, stroke: "#8a6232", "stroke-width": .8 }));
+        var wood = boards(xL, 67, xR - xL, 14, 3);
+        if (st.night) wood.classList.add("rb-nightcar");
+        side.appendChild(wood);
+        [vx0 + 34, vx0 + 150].forEach(function (x) { side.appendChild(s("path", { d: "M" + x + " 66 V83", stroke: "#1f4fae", "stroke-width": 3.4 })); }); // upínací popruhy
         // kóty
         function dim(a, b, y, label, warn) {
           var c = warn ? "var(--bad)" : "var(--muted)";
@@ -935,8 +938,8 @@
         }
         if (st.rear > 0) dim(xL, vx0, 30, st.rear.toLocaleString("cs-CZ", { minimumFractionDigits: 1 }) + " m", st.rear > 1);
         if (st.front > 0) dim(vx1, xR, 30, st.front.toLocaleString("cs-CZ", { minimumFractionDigits: 1 }) + " m", st.front > 1);
-        if (st.rear > 1) mark(side, xL, 70, -1, false);
-        if (st.front > 1) mark(side, xR, 70, 1, true);
+        if (st.rear > 1) mark(side, xL + 1, 80, 1, false);
+        if (st.front > 1) mark(side, xR - 1, 80, -1, true);
         if (st.night && (st.rear > 1 || st.front > 1)) {
           side.appendChild(s("path", { d: "M0 " + 117 + " H720", stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "4 4" }));
           side.appendChild(txt(714, 112, "max. 1,5 m nad vozovkou (odrazky)", { anchor: "end", size: 10, weight: 600, cls: "rb-cap" }));
@@ -946,20 +949,24 @@
       }
       function drawTop() {
         L.clear(top);
-        top.appendChild(s("rect", { x: 0, y: 0, width: 720, height: 250, class: st.night ? "rb-load-bg night" : "rb-load-bg" }));
-        top.appendChild(s("rect", { x: 0, y: 14, width: 720, height: 236, class: "g-asphalt" }));
-        var PX = 55, vx0 = 190, vx1 = vx0 + 5.2 * PX, yT = 40, w = 1.9 * PX; // vozidlo shora
-        top.appendChild(s("rect", { x: vx0, y: yT, width: vx1 - vx0, height: w, rx: 10, fill: "#e8742a", stroke: "#b45412" }));
-        top.appendChild(s("rect", { x: vx0 + 150, y: yT + 6, width: 110, height: w - 12, rx: 8, fill: "#b45412" }));
+        var G = ctx.gfx, vx0 = 190, vx1 = vx0 + 5.2 * PX, yT = 36, w = 1.84 * SK, dark = st.night ? " rb-nightfall" : ""; // vozidlo shora
+        L.append(top, [s("rect", { x: 0, y: 0, width: 720, height: 250, class: "g-grass" + dark }), s("rect", { x: 0, y: 11, width: 720, height: 230, class: "g-verge" + dark }), s("rect", { x: 0, y: 14, width: 720, height: 224, class: "g-asphalt" + dark }),
+          s("line", { x1: 0, y1: 222, x2: 720, y2: 222, class: "g-line" + dark })]);
+        [62, 122].forEach(function (y) { top.appendChild(s("path", { d: "M0 " + y + " H720", class: "g-wear", "stroke-width": 16 })); });
+        var S = root.GfxSprites && root.GfxSprites.pickupTop, body = grp({ transform: "translate(" + (vx0 + 2.5 * SK) + " " + (yT + w / 2) + ") rotate(90) scale(" + SK / 100 + ")", class: st.night ? "rb-nightcar" : null });
+        if (S && S.s) body.appendChild(grp({ class: "g-shadow", transform: "translate(9 -7)" }, s("image", { href: S.s.i, x: S.s.x, y: S.s.y, width: S.s.w, height: S.s.h, preserveAspectRatio: "none" })));
+        body.appendChild(G.sprite("pickupTop", "#e8742a"));
+        top.appendChild(body);
         // obrysová světla (vpředu i vzadu u boku)
         var edge = yT + w; // spodní (pravý) bok vozidla
-        [[vx1 - 6, edge - 4, "#fff6c0"], [vx0 + 2, edge - 4, "#ff3b2f"]].forEach(function (p) { top.appendChild(s("rect", { x: p[0] - 3, y: p[1] - 3, width: 7, height: 6, rx: 2, fill: p[2], stroke: "#3a3f47", "stroke-width": .6 })); });
-        top.appendChild(s("path", { d: "M" + (vx0 - 20) + " " + edge + " H" + (vx1 + 30), stroke: "var(--g-line)", "stroke-width": 1, "stroke-dasharray": "5 4" }));
+        [[vx1 - 12, edge - 7, "white"], [vx0 + 3, edge - 7, "red"]].forEach(function (p) { lampOn(top, p[0], p[1], p[2], st.night ? 22 : 9); });
+        top.appendChild(s("path", { d: "M" + (vx0 - 20) + " " + edge + " H" + (vx1 + 30), stroke: "#fff", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
         top.appendChild(txt(vx1 + 34, edge + 4, "okraj obrysových světel", { anchor: "start", size: 10, weight: 600, fill: "#ffffff" }));
-        // náklad do boku
+        // náklad do boku: prkna napříč korbou
         var so = st.side * 1.1; // px
-        var lx0 = vx0 + 20, lx1 = vx0 + 150;
-        top.appendChild(s("rect", { x: lx0, y: yT + 10, width: lx1 - lx0, height: w - 20 + so, rx: 2, fill: "#c99a5b", stroke: "#8a6232", opacity: .95 }));
+        var lx0 = vx0 + 14, lx1 = vx0 + 106, len = w - 18 + so;
+        var load = grp({ transform: "translate(" + lx0 + " " + (yT + 9) + ") matrix(0 1 1 0 0 0)", class: st.night ? "rb-nightcar" : null }, s("rect", { x: 5, y: 4, width: len, height: lx1 - lx0 + 2, fill: "#000", opacity: .3 }), boards(0, 0, len, lx1 - lx0, 7));
+        top.appendChild(load);
         if (st.side > 0) {
           var c = st.side > 40 ? "var(--bad)" : "#ffffff";
           top.appendChild(s("path", { d: "M" + (lx1 + 12) + " " + edge + " V" + (edge + so - 10 + 10) + " M" + (lx1 + 6) + " " + edge + " H" + (lx1 + 18) + " M" + (lx1 + 6) + " " + (edge + so) + " H" + (lx1 + 18), stroke: c, "stroke-width": 1.6, fill: "none" }));
@@ -968,11 +975,8 @@
         var needSide = st.side > 40 && !(st.agri && !st.night);
         if (needSide) {
           var yy = edge + so - 10;
-          if (!st.night) top.appendChild(s("rect", { x: lx0 - 2, y: yy, width: 14, height: 14, fill: "#d43a2f", stroke: "#8c1d16", class: "rb-flag" }));
-          else {
-            top.appendChild(s("circle", { cx: lx0 + 4, cy: yy + 6, r: 5, fill: "#ff3b2f", stroke: "#3a3f47" }));
-            top.appendChild(s("circle", { cx: lx1 - 4, cy: yy + 6, r: 5, fill: "#fffbe0", stroke: "#3a3f47" }));
-          }
+          if (!st.night) top.appendChild(flag(lx0 + 2, yy + 7, 1, 18));
+          else { lampOn(top, lx0 + 5, yy + 6, "red"); lampOn(top, lx1 - 5, yy + 6, "white"); }
         }
       }
       function fmt(v) { return v.toLocaleString("cs-CZ", { minimumFractionDigits: 1 }); }
@@ -1126,11 +1130,17 @@
       why: "Cyklistu přejíždějícího po přejezdu pro cyklisty řidič nesmí ohrozit (§ 5 odst. 2 písm. h). Cyklista sám ale nesmí vjet těsně před auto." }
   ];
   function pcScene(G, sc) {
-    var svg = svgRoot("0 0 520 240", "Situace u přechodu: " + sc.q);
+    var svg = svgRoot("88 6 404 226", "Situace u přechodu: " + sc.q);
+    var P = { hints: [] }; // části, které se po odpovědi pohnou
+    function hint(d, color, dashed) { // šipka „kam se kdo chystá“
+      var r = G.route(d, { color: color, width: 2.8, dashed: dashed });
+      r.classList.add("rb-hint"); P.hints.push(r); svg.appendChild(r);
+    }
     svg.appendChild(s("rect", { x: 0, y: 0, width: 520, height: 240, class: "g-grass" }));
     svg.appendChild(s("rect", { x: 0, y: 28, width: 520, height: 32, class: "g-walk" }));
     svg.appendChild(s("rect", { x: 0, y: 180, width: 520, height: 32, class: "g-walk" }));
-    svg.appendChild(s("rect", { x: 0, y: 60, width: 520, height: 120, class: "g-asphalt" }));
+    svg.appendChild(G.road({ x: 0, y: 60, w: 520, h: 120 }));
+    [[120, 14, 11, 1], [206, 10, 13, 0], [420, 14, 12, 2], [150, 226, 12, 2], [262, 230, 13, 1], [472, 226, 12, 0]].forEach(function (t) { svg.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
     svg.appendChild(s("line", { x1: 0, y1: 120, x2: 285, y2: 120, class: "g-line", "stroke-dasharray": sc.id === "adj" ? "16 12" : null }));
     svg.appendChild(s("line", { x1: 345, y1: 120, x2: 520, y2: 120, class: "g-line", "stroke-dasharray": sc.id === "adj" ? "16 12" : null }));
     var z = grp({ class: "g-zebra" });
@@ -1141,26 +1151,59 @@
         svg.appendChild(s("rect", { x: 348, y: y2, width: 7, height: 7, fill: "var(--g-line)" }));
         svg.appendChild(s("rect", { x: 380, y: y2, width: 7, height: 7, fill: "var(--g-line)" }));
       }
-      svg.appendChild(G.bike({ x: 367, y: 140, angle: 0 }));
-      svg.appendChild(G.route("M367 128 V100", { color: "#2f9d5b", width: 2.4 }));
+      svg.appendChild(P.bike = G.bike({ x: 367, y: 146, angle: 0, scale: 2 }));
+      hint("M367 118 V86", "#2f9d5b");
     }
-    svg.appendChild(G.car({ x: 150, y: 150, angle: 90, color: G.COLORS.me }));
-    svg.appendChild(G.route("M178 150 H260", { color: "#e8742a", width: 2.6, dashed: true }));
+    svg.appendChild(P.me = G.car({ x: 130, y: 150, angle: 90, color: G.COLORS.me, scale: 1.3 }));
+    hint("M164 150 H262", "#e8742a", true);
     if (sc.id === "adj") {
-      svg.appendChild(G.car({ x: 262, y: 90, angle: 90, color: G.COLORS.blue }));
-      svg.appendChild(G.pedestrian({ x: 315, y: 88, angle: 180, color: "#7a4fc9", cls: "rb-hidden-ped" }));
-      svg.appendChild(G.route("M200 90 H236", { color: "#ffffff", width: 2 }));
+      svg.appendChild(G.car({ x: 254, y: 90, angle: 90, color: G.COLORS.blue, scale: 1.3, cls: "g-braking" }));
+      svg.appendChild(P.ped = G.pedestrian({ x: 315, y: 84, angle: 180, color: "#7a4fc9", scale: 1.8, cls: "rb-hidden-ped" }));
     } else {
-      svg.appendChild(G.car({ x: 440, y: 90, angle: -90, color: G.COLORS.grey }));
+      svg.appendChild(G.car({ x: 446, y: 90, angle: -90, color: G.COLORS.grey, scale: 1.3 }));
     }
-    if (sc.id === "wait") { svg.appendChild(G.pedestrian({ x: 315, y: 190, angle: 0, color: "#7a4fc9" })); svg.appendChild(G.route("M315 182 V170", { color: "#7a4fc9", width: 2.2 })); }
-    if (sc.id === "far") { svg.appendChild(G.pedestrian({ x: 315, y: 96, angle: 180, color: "#7a4fc9" })); svg.appendChild(G.route("M315 104 V124", { color: "#7a4fc9", width: 2.2 })); }
-    if (sc.id === "back") { svg.appendChild(G.pedestrian({ x: 392, y: 202, angle: 180, color: "#7a4fc9" })); svg.appendChild(G.pedestrian({ x: 410, y: 202, angle: 180, color: "#c0392b" })); }
+    if (sc.id === "wait") { svg.appendChild(P.ped = G.pedestrian({ x: 315, y: 188, angle: 0, color: "#7a4fc9", scale: 1.8, stand: true })); hint("M315 142 V104", "#7a4fc9"); }
+    if (sc.id === "far") { svg.appendChild(P.ped = G.pedestrian({ x: 315, y: 92, angle: 180, color: "#7a4fc9", scale: 1.8 })); hint("M315 112 V146", "#7a4fc9"); }
+    if (sc.id === "back") {
+      svg.appendChild(G.pedestrian({ x: 384, y: 197, angle: 180, color: "#7a4fc9", scale: 1.8, stand: true }));
+      svg.appendChild(G.pedestrian({ x: 412, y: 199, angle: 180, color: "#c0392b", scale: 1.8, stand: true }));
+      var bub = grp({ transform: "translate(6 -12)", fill: "#fff", stroke: "#1b2230", "stroke-width": .8 }, s("path", { d: "M424 156 h26 a5 5 0 0 1 5 5 v6 a5 5 0 0 1 -5 5 h-20 l-6 5 l1 -5 a5 5 0 0 1 -5 -5 v-6 a5 5 0 0 1 4 -5 z" }));
+      [430, 437, 444].forEach(function (x) { bub.appendChild(s("circle", { cx: x, cy: 164, r: 1.5, fill: "#1b2230", stroke: "none" })); });
+      svg.appendChild(bub);
+    }
     if (sc.id === "blind") {
-      svg.appendChild(G.pedestrian({ x: 315, y: 192, angle: 0, color: "#3a3f47", cane: true }));
-      svg.appendChild(s("path", { d: "M318 178 a14 14 0 0 1 14 -2", fill: "none", stroke: "#ffffff", "stroke-width": 1.6, "stroke-dasharray": "3 3" }));
+      svg.appendChild(P.ped = G.pedestrian({ x: 312, y: 188, angle: 0, color: "#1f9aa8", cane: true, scale: 1.8, stand: true, cls: "rb-cane-wave" }));
     }
-    return svg;
+    return { svg: svg, parts: P };
+  }
+
+  /** Po odpovědi scéna ukáže správné chování: auto zastaví před přechodem, chodec (cyklista) přejde, auto se rozjede. */
+  function pcPlay(G, sc, P) {
+    var STOP = 256;
+    function at(x) { G.pose(P.me, x, 150, 90, 1.3); }
+    P.hints.forEach(function (n) { n.classList.add("is-off"); });
+    if (reduced()) { // bez pohybu: jen výsledek – auto stojí před přechodem
+      if (sc.id !== "back") { P.me.classList.add("g-braking"); at(STOP); }
+      return;
+    }
+    if (sc.id === "back") return G.tween(P.me, 5000, function (k) { // u přechodu zpomalí, sleduje je a projede
+      P.me.classList.toggle("g-braking", k > .12 && k < .42);
+      at(130 + 410 * (k + 0.11 * Math.sin(2 * Math.PI * k)));
+    });
+    var stopped = G.drive(P.me, "M130 150 H" + STOP, 1900, { scale: 1.3, from: 90 }).then(function (ok) { P.me.classList.add("g-braking"); return ok; }), gone;
+    if (P.bike) {
+      gone = G.tween(P.bike, 2800, function (k) { G.pose(P.bike, 367, 146 - 190 * k, 0, 2); P.bike.__ride(95 * k); });
+    } else {
+      var down = sc.id === "far" || sc.id === "adj";
+      gone = (down ? Promise.resolve() : stopped).then(function () {
+        P.ped.classList.remove("rb-cane-wave");
+        return G.walk(P.ped, down ? 315 : 312, down ? 198 : 44, down ? 3400 : 4200);
+      });
+    }
+    return Promise.all([stopped, gone]).then(function () {
+      P.me.classList.remove("g-braking");
+      return G.drive(P.me, "M" + STOP + " 150 H545", 2300, { scale: 1.3, stop: false });
+    });
   }
 
   L.widget("pedestrian-crossing", {
@@ -1180,7 +1223,8 @@
       function render() {
         var sc = PC_SC[i]; answered = false;
         head.textContent = "Situace " + (i + 1) + " z " + PC_SC.length + (score ? " · správně " + score : "");
-        L.clear(stage); stage.appendChild(pcScene(G, sc));
+        var scene = pcScene(G, sc);
+        L.clear(stage); stage.appendChild(scene.svg);
         q.textContent = sc.q + " Jste řidič oranžového auta.";
         L.clear(opts); fb.hidden = true; next.hidden = true;
         sc.opts.forEach(function (o, k) {
@@ -1195,6 +1239,7 @@
             fb.className = "w-result " + (good ? "good" : "bad");
             fb.innerHTML = (good ? "Správně. " : "Ne tak docela. ") + sc.why;
             stage.querySelectorAll(".rb-hidden-ped").forEach(function (n) { n.classList.add("show"); });
+            pcPlay(G, sc, scene.parts);
             next.hidden = false;
             next.textContent = i < PC_SC.length - 1 ? "Další situace" : "Začít znovu (" + score + " / " + PC_SC.length + ")";
           });
@@ -1229,7 +1274,7 @@
   function thIcon(id) {
     var svg = s("svg", { viewBox: "0 0 40 40", width: 34, height: 34, "aria-hidden": "true", class: "rb-th-ic" });
     var P = {
-      police: [s("circle", { cx: 20, cy: 9, r: 5, fill: "#2a3a5c" }), s("rect", { x: 16, y: 3, width: 8, height: 3, rx: 1, fill: "#fff" }), s("path", { d: "M12 38 V20 Q12 15 20 15 Q28 15 28 20 V38 Z", fill: "#2f5fbf" }), s("path", { d: "M28 18 L36 7", stroke: "#2f5fbf", "stroke-width": 4, "stroke-linecap": "round" }), s("rect", { x: 33, y: 2, width: 4, height: 8, rx: 1, fill: "#fff", stroke: "#d43a2f" })],
+      police: [grp({ transform: "translate(20 62) scale(.25)" }, root.Gfx.sprite("po_raise_front"))],
       temp: [s("path", { d: "M18 18h4v4h-4zM18 26h4v4h-4zM18 34h4v4h-4z", fill: "#d43a2f" }), s("path", { d: "M18 22h4v4h-4zM18 30h4v4h-4z", fill: "#fff" }), s("circle", { cx: 20, cy: 11, r: 9, fill: "#fff", stroke: "#d43a2f", "stroke-width": 3 }), s("text", { x: 20, y: 14.5, "text-anchor": "middle", "font-size": 9, "font-weight": 800, fill: "#1b2230", "font-family": "system-ui, sans-serif", text: "30" })],
       lights: [s("rect", { x: 12, y: 2, width: 16, height: 36, rx: 5, fill: "#2a2e35" }), s("circle", { cx: 20, cy: 10, r: 4, fill: "#5a1513" }), s("circle", { cx: 20, cy: 20, r: 4, fill: "#5a4a13" }), s("circle", { cx: 20, cy: 30, r: 4, fill: "#2fd06a" })],
       vert: [s("rect", { x: 18, y: 20, width: 4, height: 18, fill: "#8a919c" }), s("path", { d: "M20 2 L36 18 L20 34 L4 18 Z", transform: "scale(.7) translate(8.5 0)", fill: "#fff", stroke: "#1b2230", "stroke-width": 1.5 }), s("path", { d: "M20 6 L30 16 L20 26 L10 16 Z", transform: "scale(.7) translate(8.5 1)", fill: "#f4c400" })],

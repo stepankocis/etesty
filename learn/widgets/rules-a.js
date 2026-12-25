@@ -75,10 +75,10 @@
   }
   function miniLight(x, y, state) { // semafor shora/zepředu, state: r|g
     return grp({ class: "ra-msign", transform: "translate(" + x + " " + y + ")" },
-      s("rect", { x: -5.5, y: -14, width: 11, height: 28, rx: 3.5, fill: "#2a2e35" }),
-      s("circle", { cx: 0, cy: -8, r: 3, fill: state === "r" ? "#ff4b3e" : "#5a3a38" }),
-      s("circle", { cx: 0, cy: 0, r: 3, fill: "#5f5530" }),
-      s("circle", { cx: 0, cy: 8, r: 3, fill: state === "g" ? "#3ee07a" : "#2f4a39" }));
+      s("ellipse", { cx: 3, cy: 6, rx: 11, ry: 14, fill: "url(#g-soft)" }), s("rect", { x: -6.2, y: -14.6, width: 12.4, height: 29.2, rx: 3.8, fill: "#15171b", stroke: "#f2f2f2", "stroke-width": .9 }), s("rect", { x: -4.8, y: -13, width: 9.6, height: 26, rx: 2.6, fill: "url(#g-housing) #2a2e35" }),
+      [["red", -8, state === "r"], ["yellow", 0, false], ["green", 8, state === "g"]].map(function (q) {
+        return [s("circle", { cx: 0, cy: q[1], r: 3.7, fill: "#07080a" }), q[2] ? G().glow(0, q[1], 9, q[0]) : null, s("circle", { cx: 0, cy: q[1], r: 3.1, fill: "url(#g-lens-" + q[0] + (q[2] ? "" : "-off") + ")" })];
+      }));
   }
   function miniBusStop(x, y) { // označník zastávky
     return grp({ class: "ra-msign", transform: "translate(" + x + " " + y + ")" },
@@ -143,41 +143,71 @@
   ];
 
   /* Ilustrace 120×72. */
+  function paper(x, y, w, hh, fill, edge) { // kartička dokladu se stínem
+    return grp(null, s("rect", { x: x + .6, y: y + 2, width: w, height: hh, rx: 4, fill: "#05080d", opacity: .22 }), s("rect", { x: x, y: y, width: w, height: hh, rx: 4, fill: fill, stroke: edge, "stroke-width": .8 }));
+  }
+  function lines(list, col) { // řádky „textu" [x, y, délka]
+    return s("path", { d: list.map(function (q) { return "M" + q[0] + " " + q[1] + "h" + q[2]; }).join(" "), stroke: col, "stroke-width": 1.8, "stroke-linecap": "round", fill: "none", opacity: .7 });
+  }
+  function clock(x, y, r) {
+    var d = "";
+    for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6, k = i % 3 ? .82 : .72; d += "M" + (Math.sin(a) * r * k).toFixed(2) + " " + (-Math.cos(a) * r * k).toFixed(2) + "L" + (Math.sin(a) * r * .9).toFixed(2) + " " + (-Math.cos(a) * r * .9).toFixed(2); }
+    return grp({ transform: "translate(" + x + " " + y + ")" }, s("ellipse", { cx: 1.5, cy: 2.5, rx: r * 1.3, ry: r * 1.3, fill: "url(#g-soft)" }), s("circle", { r: r, fill: "#fbfbf8", stroke: "#2b2f36", "stroke-width": 1.8 }),
+      s("path", { d: "M0 0 V" + (-r * .74) + " A" + r * .74 + " " + r * .74 + " 0 0 1 " + (r * .74) + " 0 Z", fill: "#2f6fe0", opacity: .22 }), s("path", { d: d, stroke: "#2b2f36", "stroke-width": .8, fill: "none" }),
+      s("path", { d: "M0 0 V" + (-r * .74), stroke: "#1c1f24", "stroke-width": 1.4, "stroke-linecap": "round" }), s("path", { d: "M0 0 H" + r * .5, stroke: "#1c1f24", "stroke-width": 1.9, "stroke-linecap": "round" }), s("circle", { r: 1.2, fill: "#c62828" }));
+  }
   var ILL = {
-    vehicles: function (g) { g.car({ x: 28, y: 36, angle: 90, color: G().COLORS.blue, scale: .9 }); g.bike({ x: 60, y: 36, angle: 90, scale: 2 }); g.tram({ x: 96, y: 36, angle: 90, scale: .3 }); },
-    motor: function (g, el) { g.car({ x: 32, y: 36, angle: 90, color: G().COLORS.green, scale: .9 }); g.tram({ x: 88, y: 36, angle: 90, scale: .3 }); el.appendChild(s("line", { x1: 70, y1: 22, x2: 106, y2: 50, class: "ra-ill-x" })); },
-    nonmotor: function (g, el) { g.bike({ x: 22, y: 36, angle: 90, scale: 2 }); el.appendChild(s("rect", { x: 46, y: 26, width: 26, height: 20, rx: 3, class: "ra-ill-obj" })); el.appendChild(s("line", { x1: 72, y1: 36, x2: 82, y2: 36, class: "ra-ill-stroke" })); el.appendChild(s("circle", { cx: 98, cy: 36, r: 9, class: "ra-ill-obj" })); el.appendChild(s("text", { x: 98, y: 40, "text-anchor": "middle", class: "ra-ill-txt", text: "P" })); },
-    combo: function (g, el) { el.appendChild(s("rect", { x: 14, y: 27, width: 34, height: 18, rx: 3, class: "ra-ill-obj" })); el.appendChild(s("line", { x1: 48, y1: 36, x2: 58, y2: 36, class: "ra-ill-stroke" })); g.car({ x: 80, y: 36, angle: 90, color: G().COLORS.blue, scale: .9 }); },
-    driver: function (g, el) { var c = grp({ transform: "translate(60 36)", class: "ra-ill-wheel" }, s("circle", { r: 22 }), s("circle", { r: 6 }), s("line", { x1: -22, y1: 0, x2: -6, y2: 0 }), s("line", { x1: 22, y1: 0, x2: 6, y2: 0 }), s("line", { x1: 0, y1: 6, x2: 0, y2: 22 })); el.appendChild(c); },
-    cart: function (g, el) { el.appendChild(s("ellipse", { cx: 30, cy: 36, rx: 14, ry: 6, class: "ra-ill-horse" })); el.appendChild(s("circle", { cx: 16, cy: 36, r: 4, class: "ra-ill-horse" })); el.appendChild(s("line", { x1: 44, y1: 33, x2: 58, y2: 33, class: "ra-ill-stroke" })); el.appendChild(s("line", { x1: 44, y1: 39, x2: 58, y2: 39, class: "ra-ill-stroke" })); el.appendChild(s("rect", { x: 58, y: 24, width: 40, height: 24, rx: 3, class: "ra-ill-obj" })); g.pedestrian({ x: 70, y: 36, angle: 90, scale: 1.2 }); },
-    ped: function (g, el) { g.pedestrian({ x: 40, y: 36, angle: 90, scale: 2.6 }); el.appendChild(s("path", { d: "M56 38 q6 -2 10 2", class: "ra-ill-stroke" })); el.appendChild(s("ellipse", { cx: 76, cy: 42, rx: 7, ry: 3.4, class: "ra-ill-dog" })); el.appendChild(s("circle", { cx: 84, cy: 41, r: 2.6, class: "ra-ill-dog" })); },
-    people: function (g) { g.pedestrian({ x: 22, y: 36, angle: 90, scale: 2.2 }); g.bike({ x: 52, y: 36, angle: 90, scale: 2 }); g.car({ x: 90, y: 36, angle: 90, color: G().COLORS.red, scale: .9 }); },
-    operator: function (g, el) { el.appendChild(s("rect", { x: 34, y: 10, width: 52, height: 52, rx: 5, class: "ra-ill-doc" })); [22, 30, 38].forEach(function (y) { el.appendChild(s("line", { x1: 42, y1: y, x2: 78, y2: y, class: "ra-ill-docline" })); }); g.car({ x: 60, y: 50, angle: 90, color: G().COLORS.me, scale: .55 }); },
-    bus: function (g) { g.bus({ x: 60, y: 36, angle: 90, scale: .7 }); },
+    vehicles: function (g) { g.car({ x: 23, y: 36, angle: 90, color: G().COLORS.blue, scale: .85 }); g.bike({ x: 60, y: 36, angle: 90, scale: 1.5 }); g.tram({ x: 97, y: 36, angle: 90, scale: .28 }); },
+    motor: function (g, el) { g.car({ x: 32, y: 36, angle: 90, color: G().COLORS.green, scale: .95 }); g.tram({ x: 88, y: 36, angle: 90, scale: .3 }); el.appendChild(s("line", { x1: 70, y1: 22, x2: 106, y2: 50, class: "ra-ill-x" })); },
+    nonmotor: function (g, el) { L.append(el, [G().sideVehicle("bike", { x: 27, y: 57, scale: 23, color: G().COLORS.green }), G().sideVehicle("trailer", { x: 78, y: 57, scale: 17 })]); },
+    combo: function (g, el) { L.append(el, [G().sideVehicle("trailer", { x: 20.5, y: 48, scale: 15 }), G().sideVehicle("car", { x: 84, y: 48, scale: 15, color: G().COLORS.blue })]); },
+    driver: function (g, el) { L.append(el, [grp({ transform: "translate(60 36)" }, s("ellipse", { cx: 3, cy: 4, rx: 32, ry: 31, fill: "url(#g-soft)" }), // volant s airbagem
+        s("path", { d: "M-24 -3 Q-14 -7 -8 -6 H8 Q14 -7 24 -3 L23 6 Q14 5 9 9 L4 24 H-4 L-9 9 Q-14 5 -23 6 Z", fill: "#2b2f36" }), s("path", { d: "M-22 -2 Q-13 -5.6 -8 -5 H8 Q13 -5.6 22 -2", stroke: "#7c838d", "stroke-width": 1.2, fill: "none" }), s("path", { d: "M-3 12 L-2 23 H2 L3 12 Z", fill: "#b9c0c8" }),
+        s("circle", { r: 25.5, fill: "none", stroke: "#0e1013", "stroke-width": 6.4 }), s("circle", { r: 25.5, fill: "none", stroke: "#33383f", "stroke-width": 4.6 }), s("path", { d: "M-20.5 -15.5 A25.7 25.7 0 0 1 20.5 -15.5", stroke: "#8c939d", "stroke-width": 1.3, fill: "none", "stroke-linecap": "round", opacity: .8 }),
+        s("path", { d: "M-9 -5.5 Q0 -9 9 -5.5 Q12 2 7 8.5 Q0 11.5 -7 8.5 Q-12 2 -9 -5.5 Z", fill: "#1c1f24", stroke: "#4a515b", "stroke-width": .8 }), s("circle", { cy: 1, r: 3, fill: "none", stroke: "#c3c9d0", "stroke-width": 1 }), s("path", { d: "M-1.6 1 h3.2", stroke: "#c3c9d0", "stroke-width": .9 }))]); },
+    cart: function (g, el) { el.appendChild(G().sideVehicle("cart", { x: 60, y: 64, scale: 20 })); },
+    ped: function (g, el) { g.pedestrian({ x: 44, y: 48, angle: 90, scale: 1.9 }); el.appendChild(s("path", { d: "M50 38 Q62 40 76 45", class: "ra-ill-leash" })); el.appendChild(G().dog({ x: 78, y: 50, angle: 90, scale: 1.5 })); },
+    people: function (g) { g.pedestrian({ x: 20, y: 46, angle: 90, scale: 1.7 }); g.bike({ x: 52, y: 36, angle: 90, scale: 2 }); g.car({ x: 90, y: 36, angle: 90, color: G().COLORS.red, scale: .9 }); },
+    operator: function (g, el) { L.append(el, [paper(24, 11, 72, 50, "#e4f0e2", "#7fa883"), s("rect", { x: 24, y: 11, width: 72, height: 9, rx: 3, fill: "#5f9468" }), s("text", { x: 29, y: 17.8, class: "ra-ill-doct", fill: "#ffffff", text: "REGISTRACE VOZIDLA" }), lines([[30, 27, 26], [30, 33, 34], [30, 39, 20], [30, 45, 30], [30, 51, 24]], "#6f8b72"), G().sideVehicle("car", { x: 79, y: 54, scale: 5.6, color: G().COLORS.me })]); },
+    bus: function (g, el) { el.appendChild(G().sideVehicle("bus", { x: 60, y: 52, scale: 9.6, color: G().COLORS.yellow })); },
     shoulder: function (g, el) { el.appendChild(s("rect", { x: 0, y: 0, width: 120, height: 72, class: "g-grass" })); el.appendChild(s("rect", { x: 0, y: 8, width: 120, height: 46, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 54, width: 120, height: 12, class: "ra-ill-hl" })); el.appendChild(s("line", { x1: 0, y1: 54, x2: 120, y2: 54, class: "g-line" })); el.appendChild(s("line", { x1: 0, y1: 31, x2: 120, y2: 31, class: "g-line", "stroke-dasharray": "10 8" })); },
     lane: function (g, el) { el.appendChild(s("rect", { x: 0, y: 8, width: 120, height: 56, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 36, width: 120, height: 28, class: "ra-ill-hl" })); el.appendChild(s("line", { x1: 0, y1: 36, x2: 120, y2: 36, class: "g-line", "stroke-dasharray": "10 8" })); g.car({ x: 60, y: 50, angle: 90, color: G().COLORS.me, scale: .55 }); },
     merge: function (g, el) { el.appendChild(s("rect", { x: 0, y: 10, width: 120, height: 30, class: "g-asphalt" })); el.appendChild(s("path", { d: "M0 40 H80 L112 40 L80 56 H0 Z", class: "g-asphalt" })); el.appendChild(s("path", { d: "M0 41 H80 L108 41 L80 55 H0 Z", class: "ra-ill-hl" })); el.appendChild(s("line", { x1: 0, y1: 40, x2: 84, y2: 40, class: "g-line", "stroke-dasharray": "4 4" })); g.car({ x: 40, y: 48, angle: 90, color: G().COLORS.me, scale: .5 }); },
     exit: function (g, el) { el.appendChild(s("rect", { x: 0, y: 10, width: 120, height: 30, class: "g-asphalt" })); el.appendChild(s("path", { d: "M8 40 L40 40 H120 V56 H40 Z", class: "g-asphalt" })); el.appendChild(s("path", { d: "M12 41 L40 41 H120 V55 H40 Z", class: "ra-ill-hl" })); el.appendChild(s("line", { x1: 36, y1: 40, x2: 120, y2: 40, class: "g-line", "stroke-dasharray": "4 4" })); g.car({ x: 84, y: 48, angle: 90, color: G().COLORS.me, scale: .5 }); },
     through: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 44, class: "g-asphalt" })); el.appendChild(s("rect", { x: 50, y: 0, width: 26, height: 72, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 36, width: 120, height: 22, class: "ra-ill-hl" })); el.appendChild(G().route("M6 47 H112", { color: "var(--accent)", width: 2.4 })); },
-    tram: function (g, el) { el.appendChild(s("rect", { x: 0, y: 8, width: 120, height: 56, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 26, width: 120, height: 20, class: "ra-ill-hl" })); [30, 42].forEach(function (y) { el.appendChild(s("line", { x1: 0, y1: y, x2: 120, y2: y, class: "ra-rail" })); }); },
+    tram: function (g, el) { el.appendChild(s("rect", { x: 0, y: 8, width: 120, height: 56, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 26, width: 120, height: 20, class: "ra-ill-hl" })); [30, 42].forEach(function (y) { el.appendChild(s("line", { x1: 0, y1: y, x2: 120, y2: y, class: "ra-rail" })); }); g.tram({ x: 74, y: 36, angle: 90, scale: .5 }); },
     junction: function (g, el) { el.appendChild(s("rect", { x: 0, y: 0, width: 120, height: 72, class: "g-grass" })); el.appendChild(s("rect", { x: 0, y: 22, width: 120, height: 28, class: "g-asphalt" })); el.appendChild(s("rect", { x: 46, y: 0, width: 28, height: 72, class: "g-asphalt" })); el.appendChild(s("rect", { x: 46, y: 22, width: 28, height: 28, class: "ra-ill-hl" })); },
-    zebra: function (g, el) { el.appendChild(s("rect", { x: 0, y: 12, width: 120, height: 48, class: "g-asphalt" })); for (var i = 0; i < 5; i++) el.appendChild(s("rect", { x: 48, y: 15 + i * 9.4, width: 24, height: 5, class: "ra-zebra" })); g.pedestrian({ x: 60, y: 7, angle: 180, scale: 1.2 }); },
-    rail: function (g, el) { el.appendChild(s("rect", { x: 0, y: 18, width: 120, height: 36, class: "g-asphalt" })); [52, 68].forEach(function (x) { el.appendChild(s("line", { x1: x, y1: 0, x2: x, y2: 72, class: "ra-rail" })); }); el.appendChild(miniA32(28, 9, 7)); },
-    town: function (g, el) { el.appendChild(s("rect", { x: 22, y: 16, width: 76, height: 40, rx: 3, fill: "#fff", stroke: "#1b2230", "stroke-width": 3 })); el.appendChild(s("text", { x: 60, y: 41, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#1b2230", "font-family": "system-ui, sans-serif", text: "OBEC" })); },
-    motorway: function (g, el) { el.appendChild(s("rect", { x: 34, y: 10, width: 52, height: 52, rx: 8, fill: "#2550b8" })); el.appendChild(s("path", { d: "M44 54 L54 22 M76 54 L66 22 M60 54 V46 M60 38 V32 M60 26 V22", stroke: "#fff", "stroke-width": 3.4, fill: "none", "stroke-linecap": "round" })); },
+    zebra: function (g, el) { el.appendChild(s("rect", { x: 0, y: 12, width: 120, height: 48, class: "g-asphalt" })); for (var i = 0; i < 5; i++) el.appendChild(s("rect", { x: 48, y: 15 + i * 9.4, width: 24, height: 5, class: "ra-zebra" })); g.pedestrian({ x: 60, y: 40, angle: 180, scale: 1.3 }); },
+    rail: function (g, el) { el.appendChild(s("rect", { x: 0, y: 18, width: 120, height: 36, class: "g-asphalt" })); el.appendChild(G().track({ x: 60, y1: 0, y2: 72, gauge: 13, road: [18, 54] })); el.appendChild(miniA32(28, 9, 7)); },
+    town: function (g, el) { signArt(el, "IZ4a", 60, 36, 66); },
+    motorway: function (g, el) { signArt(el, "IZ1a", 34, 36, 48); signArt(el, "IZ2a", 86, 36, 48); },
     redlight: function (g, el) { el.appendChild(s("rect", { x: 0, y: 26, width: 120, height: 32, class: "g-asphalt" })); el.appendChild(s("line", { x1: 86, y1: 26, x2: 86, y2: 58, class: "g-line g-stopline" })); el.appendChild(miniLight(100, 14, "r")); g.car({ x: 60, y: 42, angle: 90, color: G().COLORS.me, scale: .6 }); },
-    dropoff: function (g, el) { el.appendChild(s("rect", { x: 0, y: 10, width: 120, height: 40, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 50, width: 120, height: 14, class: "g-walk" })); g.car({ x: 56, y: 40, angle: 90, color: G().COLORS.me, scale: .6 }); g.pedestrian({ x: 60, y: 58, angle: 180, scale: 1.1 }); el.appendChild(s("path", { d: "M84 32 a10 10 0 1 1 0.1 0", class: "ra-ill-clock" })); el.appendChild(s("path", { d: "M84 22 v10 h6", class: "ra-ill-clockhand" })); },
+    dropoff: function (g, el) { el.appendChild(s("rect", { x: 0, y: 10, width: 120, height: 40, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 50, width: 120, height: 14, class: "g-walk" })); g.car({ x: 56, y: 40, angle: 90, color: G().COLORS.me, scale: .6 }); g.pedestrian({ x: 82, y: 58, angle: 180, scale: 1.1 }); el.appendChild(clock(96, 24, 11)); },
     parking: function (g, el) { el.appendChild(s("rect", { x: 0, y: 10, width: 120, height: 40, class: "g-asphalt" })); el.appendChild(s("rect", { x: 0, y: 50, width: 120, height: 14, class: "g-walk" })); g.car({ x: 50, y: 40, angle: 90, color: G().COLORS.blue, scale: .6 }); el.appendChild(s("rect", { x: 86, y: 18, width: 22, height: 22, rx: 4, fill: "#2550b8" })); el.appendChild(s("text", { x: 97, y: 35, "text-anchor": "middle", "font-size": 16, "font-weight": 800, fill: "#fff", "font-family": "system-ui, sans-serif", text: "P" })); },
     queue: function (g, el) { el.appendChild(s("rect", { x: 0, y: 22, width: 120, height: 30, class: "g-asphalt" })); [18, 44, 70, 96].forEach(function (x, i) { g.car({ x: x, y: 37, angle: 90, color: [G().COLORS.blue, G().COLORS.red, G().COLORS.grey, G().COLORS.green][i], scale: .52 }); }); },
     yield: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 26, class: "g-asphalt" })); el.appendChild(s("rect", { x: 48, y: 40, width: 26, height: 32, class: "g-asphalt" })); g.car({ x: 30, y: 33, angle: 90, color: G().COLORS.blue, scale: .55 }); g.car({ x: 67, y: 60, angle: 0, color: G().COLORS.me, scale: .55 }); el.appendChild(miniP4(88, 56, 8)); },
-    endanger: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 44, class: "g-asphalt" })); g.car({ x: 40, y: 44, angle: 90, color: G().COLORS.me, scale: .6 }); g.pedestrian({ x: 78, y: 44, angle: 0, scale: 1.3 }); el.appendChild(s("path", { d: "M92 20 l4 9 9 -2 -6 7 6 7 -9 -2 -4 9 -2 -9 -9 2 6 -7 -6 -7 9 2 z", class: "ra-ill-burst" })); },
-    hinder: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 44, class: "g-asphalt" })); g.car({ x: 32, y: 44, angle: 90, color: G().COLORS.blue, scale: .6 }); g.car({ x: 78, y: 44, angle: 90, color: G().COLORS.me, scale: .6 }); el.appendChild(s("path", { d: "M50 44 h6 M50 40 h4 M50 48 h4", class: "ra-ill-stroke" })); el.appendChild(s("text", { x: 32, y: 26, "text-anchor": "middle", class: "ra-ill-txt", text: "…" })); },
-    id: function (g, el) { el.appendChild(s("rect", { x: 24, y: 14, width: 72, height: 44, rx: 5, class: "ra-ill-doc" })); el.appendChild(s("circle", { cx: 44, cy: 32, r: 8, class: "ra-ill-docline" })); el.appendChild(s("path", { d: "M33 50 q11 -10 22 0", class: "ra-ill-docline" })); [28, 36, 44].forEach(function (y) { el.appendChild(s("line", { x1: 62, y1: y, x2: 86, y2: y, class: "ra-ill-docline" })); }); }
+    endanger: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 44, class: "g-asphalt" })); g.car({ x: 40, y: 44, angle: 90, color: G().COLORS.me, scale: .6 }); g.pedestrian({ x: 78, y: 47, angle: 0, scale: 1.4 }); el.appendChild(s("path", { d: "M92 20 l4 9 9 -2 -6 7 6 7 -9 -2 -4 9 -2 -9 -9 2 6 -7 -6 -7 9 2 z", class: "ra-ill-burst" })); },
+    hinder: function (g, el) { el.appendChild(s("rect", { x: 0, y: 14, width: 120, height: 44, class: "g-asphalt" })); g.car({ x: 32, y: 44, angle: 90, color: G().COLORS.blue, scale: .6 }); g.car({ x: 78, y: 44, angle: 90, color: G().COLORS.me, scale: .6 }); L.append(el, [G().glow(19.5, 40, 6, "red"), G().glow(19.5, 48, 6, "red"), s("path", { d: "M2 39.6 H17 M2 48.4 H17", stroke: "#0d0f12", "stroke-width": 2.6, opacity: .55, fill: "none" })]); },
+    id: function (g, el) {
+      L.append(el, [paper(21, 12, 78, 49, "#e3ebf6", "#8ba0c0"), s("path", { d: "M21 44 Q40 30 58 42 T99 34 V57 Q99 61 95 61 H25 Q21 61 21 57 Z", fill: "#c9d8ee", opacity: .75 }), s("text", { x: 27, y: 20.4, class: "ra-ill-doct", fill: "#28487c", text: "OBČANSKÝ PRŮKAZ" }),
+        s("rect", { x: 27, y: 24, width: 23, height: 29, rx: 1.5, fill: "#f4f6f9", stroke: "#9fb0c9", "stroke-width": .6 }), s("path", { d: "M29 53 Q29.6 44.6 38.5 44.6 Q47.4 44.6 48 53 Z", fill: "#3a5f9c" }), s("path", { d: "M35.8 40 h5.4 v5 q-2.7 2.6 -5.4 0 Z", fill: "#d59f7c" }), s("ellipse", { cx: 38.5, cy: 35.6, rx: 5, ry: 6.2, fill: "#e8b692" }), s("path", { d: "M33.2 35.4 Q32.4 28.2 38.5 28.2 Q44.6 28.2 43.8 35.4 Q42.8 31.8 38.5 31.8 Q34.2 31.8 33.2 35.4 Z", fill: "#4a3323" }),
+        lines([[55, 28, 30], [55, 34, 22], [55, 40, 34], [55, 46, 18]], "#5b6f92"), s("rect", { x: 86, y: 45, width: 8.5, height: 7, rx: 1.4, fill: "#d9b45a", stroke: "#a07e2c", "stroke-width": .5 }), s("path", { d: "M86 48.5 h8.5 M90.2 45 v7", stroke: "#a07e2c", "stroke-width": .5 })]);
+    }
   };
+
+  /** Skutečná značka z knihovny, vystředěná na (x, y). */
+  function signArt(el, code, x, y, size) {
+    var art = L.drawSign(code, size);
+    art.setAttribute("x", x - size / 2); art.setAttribute("y", y - size / 2);
+    art.setAttribute("width", size); art.setAttribute("height", size);
+    el.appendChild(art);
+  }
+  var ILL_GRASS = { lane: 1, merge: 1, exit: 1, through: 1, tram: 1, zebra: 1, rail: 1, redlight: 1, dropoff: 1, parking: 1, queue: 1, yield: 1, endanger: 1, hinder: 1 };
 
   function drawIll(key) {
     var el = svgRoot("0 0 120 72", null, "ra-ill");
     el.setAttribute("aria-hidden", "true");
+    if (ILL_GRASS[key]) el.appendChild(s("rect", { x: 0, y: 0, width: 120, height: 72, class: "g-grass" }));
     var gfx = G(), fn = ILL[key];
     if (!fn || !gfx) return el;
     var wrapper = {
@@ -343,22 +373,28 @@
     var MAX = 140, A0 = 150, SWEEP = 240, cx = 120, cy = 120, R = 96;
     function pt(val, r) { var a = (A0 + SWEEP * val / MAX) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
     function arc(v1, v2, r) { var p1 = pt(v1, r), p2 = pt(v2, r); var large = (v2 - v1) / MAX * SWEEP > 180 ? 1 : 0; return "M" + p1[0] + " " + p1[1] + " A" + r + " " + r + " 0 " + large + " 1 " + p2[0] + " " + p2[1]; }
-    var svg = svgRoot("0 0 240 200", "Tachometr", "ra-gauge");
+    var svg = svgRoot("3 3 234 234", "Tachometr", "ra-gauge"), id = uid("ra-g");
+    function radial(k, stops, o) { return s("radialGradient", Object.assign({ id: id + k }, o || {}), stops.map(function (q) { return s("stop", { offset: q[0], "stop-color": q[1] }); })); }
+    svg.appendChild(s("defs", null,
+      s("linearGradient", { id: id + "b", x1: 0, y1: 0, x2: 1, y2: 1 }, s("stop", { offset: 0, "stop-color": "#f4f6f8" }), s("stop", { offset: .3, "stop-color": "#8d949d" }), s("stop", { offset: .55, "stop-color": "#dfe3e8" }), s("stop", { offset: 1, "stop-color": "#5a616b" })),
+      radial("d", [[0, "#2b313b"], [.7, "#161a21"], [1, "#0b0e13"]]), radial("h", [[0, "#6b727c"], [.5, "#2b3038"], [1, "#0d1015"]], { cx: .36, cy: .32 }),
+      s("linearGradient", { id: id + "n", x1: 0, y1: 0, x2: 1, y2: 0 }, s("stop", { offset: 0, "stop-color": "#ff7a5c" }), s("stop", { offset: .5, "stop-color": "#f23a22" }), s("stop", { offset: 1, "stop-color": "#a81a0c" })),
+      s("linearGradient", { id: id + "g", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": .2 }), s("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 }))));
+    L.append(svg, [s("circle", { cx: cx, cy: cy, r: 116, fill: "url(#" + id + "b)" }), s("circle", { cx: cx, cy: cy, r: 109, fill: "#05070a" }), s("circle", { cx: cx, cy: cy, r: 107, fill: "url(#" + id + "d)" })]);
     svg.appendChild(s("path", { d: arc(0, MAX, R), class: "ra-g-track" }));
     var fill = s("path", { d: arc(0, 0.01, R), class: "ra-g-fill" });
     svg.appendChild(fill);
-    for (var v = 0; v <= MAX; v += 10) {
-      var a = pt(v, R - 12), b = pt(v, R - (v % 20 === 0 ? 24 : 18));
-      svg.appendChild(s("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "ra-g-tick" }));
-      if (v % 20 === 0) { var t = pt(v, R - 36); svg.appendChild(s("text", { x: t[0], y: t[1] + 4, "text-anchor": "middle", class: "ra-g-num", text: String(v) })); }
+    for (var v = 0; v <= MAX; v += 5) {
+      var big = v % 20 === 0, a = pt(v, R - 7), b = pt(v, R - (big ? 20 : v % 10 === 0 ? 15 : 11));
+      svg.appendChild(s("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "ra-g-tick" + (big ? " big" : "") }));
+      if (big) { var t = pt(v, R - 34); svg.appendChild(s("text", { x: t[0], y: t[1] + 5, "text-anchor": "middle", class: "ra-g-num", text: String(v) })); }
     }
     var needle = grp({ class: "ra-g-needle", transform: "rotate(0 " + cx + " " + cy + ")" },
-      s("path", { d: "M" + (cx - 4) + " " + cy + " L" + cx + " " + (cy - R + 20) + " L" + (cx + 4) + " " + cy + " Z" }),
-      s("circle", { cx: cx, cy: cy, r: 8 }));
-    svg.appendChild(needle);
-    var val = s("text", { x: cx, y: cy + 46, "text-anchor": "middle", class: "ra-g-val", text: "" });
-    svg.appendChild(val);
-    svg.appendChild(s("text", { x: cx, y: cy + 62, "text-anchor": "middle", class: "ra-g-unit", text: "km/h" }));
+      s("path", { d: "M" + (cx - 3.6) + " " + (cy + 16) + " L" + (cx - 1.1) + " " + (cy - R + 12) + " Q" + cx + " " + (cy - R + 9) + " " + (cx + 1.1) + " " + (cy - R + 12) + " L" + (cx + 3.6) + " " + (cy + 16) + " Z", fill: "url(#" + id + "n)" }));
+    var val = s("text", { x: cx, y: cy + 56, "text-anchor": "middle", class: "ra-g-val", text: "" });
+    L.append(svg, [val, s("text", { x: cx, y: cy + 74, "text-anchor": "middle", class: "ra-g-unit", text: "km/h" }), needle,
+      s("circle", { cx: cx, cy: cy, r: 13, fill: "url(#" + id + "h)", stroke: "#05070a", "stroke-width": 1 }),
+      s("path", { d: "M" + (cx - 92) + " " + (cy - 30) + " A97 97 0 0 1 " + (cx + 92) + " " + (cy - 30) + " Q" + cx + " " + (cy - 66) + " " + (cx - 92) + " " + (cy - 30) + " Z", fill: "url(#" + id + "g)", opacity: .55 })]);
     var cur = 0;
     function set(v) {
       var from = cur, to = v, t0 = null, dur = reduceMotion() ? 0 : 450;
@@ -447,11 +483,14 @@
   /* 3) overtaking-check                                                  */
   /* ================================================================== */
   // Scéna 400×200: vodorovná silnice y 60–140, náš směr vpravo (dolní pruh y 100–140), střed y=100.
-  var OV_PASS = "M70 120 C 110 120, 118 82, 160 82 L 230 82 C 262 82, 270 120, 310 120";
+  var OV_PASS = "M70 120 C 112 120, 122 82, 164 82 L 248 82 C 288 82, 300 120, 340 120 L 372 120";
   function ovBase(svg, o) {
     o = o || {};
     svg.appendChild(s("rect", { x: 0, y: 0, width: 400, height: 200, class: "g-grass" }));
+    svg.appendChild(s("rect", { x: 0, y: 57, width: 400, height: 86, class: "ra-verge" }));
     svg.appendChild(s("rect", { x: 0, y: 60, width: 400, height: 80, class: "g-asphalt" }));
+    [73, 88, 112, 127].forEach(function (y) { svg.appendChild(s("path", { d: "M0 " + y + " H400", class: "g-wear" })); });
+    if (!o.bare) [[24, 40, 13], [118, 34, 10], [372, 36, 14], [150, 168, 12], [44, 166, 10], [392, 168, 12]].forEach(function (t) { svg.appendChild(G().tree({ x: t[0], y: t[1], r: t[2] })); });
     svg.appendChild(s("line", { x1: 0, y1: 63, x2: 400, y2: 63, class: "g-line ra-edge" }));
     svg.appendChild(s("line", { x1: 0, y1: 137, x2: 400, y2: 137, class: "g-line ra-edge" }));
     if (o.center !== false) {
@@ -472,14 +511,14 @@
   var OV_SCENES = [
     { title: "Před přechodem pro chodce", ok: false,
       why: "Na přechodu pro chodce, na přejezdu pro cyklisty a bezprostředně před nimi se předjíždět nesmí – ani se znamením o změně směru.", law: "§ 17 odst. 5 písm. d)",
-      draw: function (svg, g) { ovBase(svg, { centerSegs: [[0, 236], [272, 400]] }); ovZebra(svg, 240); g(G().pedestrian({ x: 252, y: 150, angle: 0 })); return [s("rect", { x: 180, y: 100, width: 92, height: 40, class: "ra-zone-bad" })]; } },
+      draw: function (svg, g) { ovBase(svg, { centerSegs: [[0, 236], [272, 400]] }); ovZebra(svg, 240); g(G().pedestrian({ x: 253, y: 143, angle: 0, scale: 1.1, stand: true })); return [s("rect", { x: 180, y: 100, width: 92, height: 40, class: "ra-zone-bad" })]; } },
     { title: "Hned za přechodem", ok: true,
       why: "Zákaz platí jen na přechodu a bezprostředně před ním. Za přechodem předjíždět smíte, máte-li rozhled a nikoho neohrozíte.", law: "§ 17 odst. 5 písm. d)",
       cars: { me: 110, ahead: 190 },
       draw: function (svg, g) { ovBase(svg, { centerSegs: [[0, 26], [62, 400]] }); ovZebra(svg, 30); return []; } },
     { title: "Před železničním přejezdem", ok: false,
       why: "Na železničním přejezdu a v jeho těsné blízkosti se předjíždět nesmí.", law: "§ 17 odst. 5 písm. g)",
-      draw: function (svg, g) { ovBase(svg); [268, 284].forEach(function (x) { svg.appendChild(s("line", { x1: x, y1: 0, x2: x, y2: 200, class: "ra-rail" })); }); svg.appendChild(miniA32(246, 158, 10)); return [s("rect", { x: 200, y: 100, width: 100, height: 40, class: "ra-zone-bad" })]; } },
+      draw: function (svg, g) { ovBase(svg); svg.appendChild(G().track({ x: 276, y1: 0, y2: 200, gauge: 15, road: [60, 140] })); svg.appendChild(miniA32(246, 158, 10)); return [s("rect", { x: 200, y: 100, width: 100, height: 40, class: "ra-zone-bad" })]; } },
     { title: "Křižovatka – jedu po hlavní", ok: true,
       why: "Na křižovatce a těsně před ní se předjíždět nesmí – kromě jízdy po hlavní pozemní komunikaci.", law: "§ 17 odst. 5 písm. f)",
       draw: function (svg, g) { ovBase(svg, { centerSegs: [[0, 262], [338, 400]] }); ovJunction(svg, 262, 76); svg.appendChild(miniP2(240, 158, 9)); svg.appendChild(miniP4(250, 40, 9)); svg.appendChild(miniP4(352, 160, 9)); return []; } },
@@ -510,7 +549,7 @@
         svg.appendChild(s("rect", { x: 0, y: 0, width: 400, height: 200, class: "g-grass" }));
         svg.appendChild(s("path", { d: "M-10 120 L 230 120 Q 320 120 345 30 L 360 -20", class: "ra-road-stroke" }));
         svg.appendChild(s("path", { d: "M-10 100 L 230 100 Q 300 100 324 24 L 336 -20", class: "g-line", "stroke-dasharray": "14 10" }));
-        [[300, 150, 24], [336, 132, 20], [362, 168, 26], [378, 110, 18], [270, 168, 18]].forEach(function (t) { svg.appendChild(s("circle", { cx: t[0], cy: t[1], r: t[2], class: "ra-tree" })); });
+        [[300, 150, 24], [336, 132, 20], [362, 168, 26], [378, 110, 18], [270, 168, 18]].forEach(function (t) { svg.appendChild(G().tree({ x: t[0], y: t[1], r: t[2] })); });
         return [s("path", { d: "M 180 140 L 250 140 Q 340 140 366 40 L 340 32 Q 318 100 240 100 L 180 100 Z", class: "ra-zone-bad" })];
       } },
     { title: "Protijedoucí vozidlo", ok: false,
@@ -541,7 +580,7 @@
         var zones = sc.draw(svg, add) || [];
         var cars = sc.cars || { me: 70, ahead: 150 };
         var aheadEl;
-        if (sc.ahead === "bike") aheadEl = G().bike({ x: cars.ahead, y: 130, angle: 90 });
+        if (sc.ahead === "bike") aheadEl = G().bike({ x: cars.ahead, y: 129, angle: 90, scale: 1.3 });
         else if (sc.ahead === "tram") aheadEl = G().tram({ x: 200, y: 100, angle: 90 });
         else if (sc.ahead === "left") aheadEl = G().car({ x: cars.ahead, y: 108, angle: 90, color: G().COLORS.blue, blink: "left" });
         else aheadEl = G().truck({ x: cars.ahead + 14, y: 120, angle: 90 });
@@ -553,7 +592,17 @@
           zones.forEach(function (z) { if (z.getAttribute("class") === "ra-zone-bad") z.setAttribute("fill", hz); svg.insertBefore(z, aheadEl); });
         }
         stage.appendChild(svg);
-        return { svg: svg, me: me };
+        return { svg: svg, me: me, ahead: aheadEl };
+      }
+      /** Povolené předjetí: pomalejší vozidlo se mezitím kousek posune; odbočující auto počká a pak odbočí. */
+      function animate(sc, d) {
+        var g = G(), x0 = (sc.cars || { ahead: 150 }).ahead;
+        g.drive(d.me, sc.path || OV_PASS, 2600, { from: 60, speed: 150, lateral: 220 }).then(function (ok) {
+          if (ok && sc.ahead === "left") g.drive(d.ahead, "M" + x0 + " 108 H262 Q319 108 319 62 V-40", 2400, { stop: false });
+        });
+        if (sc.ahead === "left") { d.ahead.classList.add("g-braking"); return; }
+        var y = sc.ahead === "bike" ? 129 : sc.ahead === "tram" ? 100 : 120, x = sc.ahead === "tram" ? 200 : sc.ahead === "bike" ? x0 : x0 + 14;
+        if (!reduceMotion()) g.tween(d.ahead, 2600, function (k) { g.pose(d.ahead, x + 34 * k, y, 90, sc.ahead === "bike" ? 1.3 : 1); if (d.ahead.__ride) d.ahead.__ride(34 * k); });
       }
 
       function render() {
@@ -575,7 +624,7 @@
           res.appendChild(h("div", { class: "w-result " + (good ? "good" : "bad") },
             h("span", { text: (good ? "Správně – " : "Chyba – ") + (sc.ok ? "předjíždět smí. " : "předjíždět nesmí. ") }),
             h("span", { class: "ra-why", text: sc.why }), " ", h("span", { class: "ra-law", text: sc.law })));
-          if (sc.ok && G().animateAlong) G().animateAlong(dd.me, sc.path || OV_PASS, 1800);
+          if (sc.ok) animate(sc, dd);
           head.lastChild.textContent = "Správně: " + score;
           renderNav();
         }
@@ -609,23 +658,31 @@
   function smSceneA(svg, add) {
     add(s("rect", { x: 0, y: 0, width: 720, height: 400, class: "g-grass" }));
     // domy sever
-    add(s("rect", { x: 0, y: 20, width: 290, height: 76, rx: 6, class: "ra-bld" }));
-    add(s("rect", { x: 350, y: 20, width: 190, height: 76, rx: 6, class: "ra-bld" }));
-    add(s("rect", { x: 300, y: 48, width: 40, height: 48, class: "ra-garage" }));
+    add(G().house({ x: -8, y: 14, w: 298, h: 74, flat: true }));
+    add(G().house({ x: 350, y: 14, w: 190, h: 74 }));
+    [[580, 50, 24], [630, 34, 18], [690, 56, 26]].forEach(function (t) { add(G().tree({ x: t[0], y: t[1], r: t[2] })); });
+    add(G().house({ x: 299, y: 46, w: 42, h: 44, flat: true }));
+    add(s("path", { d: "M303 90 h34 M303 92.5 h34", class: "ra-garage-door" }));
     add(label(320, 40, "garáž", "ra-svg-small"));
     // chodník sever + zelený pás
     add(s("rect", { x: 0, y: 96, width: 720, height: 22, class: "g-walk" }));
     add(s("rect", { x: 300, y: 96, width: 40, height: 34, class: "ra-drive" }));
-    add(s("rect", { x: 560, y: 112, width: 160, height: 18, class: "ra-verge" }));
+    add(s("rect", { x: 560, y: 112, width: 160, height: 18, class: "g-grass" }));
+    add(s("rect", { x: 560, y: 111, width: 160, height: 1.4, class: "g-curb" }));
     add(s("rect", { x: 0, y: 118, width: 560, height: 12, class: "g-walk" }));
     // jih
     add(s("rect", { x: 0, y: 200, width: 720, height: 22, class: "g-walk" }));
-    add(s("rect", { x: 0, y: 236, width: 410, height: 150, rx: 6, class: "ra-bld" }));
-    add(s("rect", { x: 520, y: 236, width: 200, height: 150, rx: 6, class: "ra-bld" }));
+    add(G().house({ x: 12, y: 246, w: 160, h: 104 }));
+    add(G().house({ x: 208, y: 246, w: 188, h: 120, flat: true }));
+    add(G().house({ x: 530, y: 246, w: 120, h: 84 }));
+    [[688, 262, 20], [676, 330, 26], [560, 364, 18], [40, 376, 18], [186, 380, 16]].forEach(function (t) { add(G().tree({ x: t[0], y: t[1], r: t[2] })); });
     add(s("rect", { x: 420, y: 200, width: 90, height: 200, class: "g-walk" }));
     // vozovky
+    add(s("path", { d: "M0 128.4 H720 V201.6 H501.6 V400 H428.4 V201.6 H0 Z", class: "g-curb" }));
+    add(s("path", { d: "M0 129.6 H720 V200.4 H500.4 V400 H429.6 V200.4 H0 Z", class: "g-gutterline" }));
     add(s("rect", { x: 0, y: 130, width: 720, height: 70, class: "g-asphalt" }));
     add(s("rect", { x: 430, y: 196, width: 70, height: 204, class: "g-asphalt" }));
+    [140, 155, 175, 190].forEach(function (y) { add(s("path", { d: "M0 " + y + " H720", class: "g-wear" })); });
     add(s("line", { x1: 0, y1: 165, x2: 146, y2: 165, class: "g-line", "stroke-dasharray": "14 10" }));
     add(s("line", { x1: 184, y1: 165, x2: 720, y2: 165, class: "g-line", "stroke-dasharray": "14 10" }));
     add(s("line", { x1: 465, y1: 210, x2: 465, y2: 400, class: "g-line", "stroke-dasharray": "14 10" }));
@@ -652,16 +709,19 @@
   // Scéna B: okraj obce, 1 m = 5 jednotek. Silnice y 120–155 (střed 137,5), náš pruh dolní.
   function smSceneB(svg, add) {
     add(s("rect", { x: 0, y: 0, width: 720, height: 280, class: "g-grass" }));
+    add(s("rect", { x: 488, y: 0, width: 74, height: 280, class: "ra-bank" }));
     add(s("rect", { x: 495, y: 0, width: 60, height: 280, class: "ra-water" }));
+    [[503, 20, 13], [532, 44, 15], [512, 78, 11], [538, 96, 10], [505, 178, 14], [530, 204, 16], [510, 232, 12], [540, 256, 10], [520, 8, 12]].forEach(function (w) { add(s("path", { d: "M" + w[0] + " " + w[1] + " q" + w[2] / 4 + " -2.4 " + w[2] / 2 + " 0 t" + w[2] / 2 + " 0", class: "ra-ripple" })); });
+    add(s("rect", { x: 486, y: 157, width: 80, height: 8, fill: "url(#g-soft)" })); // stín mostu na hladině
     add(s("rect", { x: 0, y: 155, width: 250, height: 9, class: "g-walk" }));
     add(s("path", { d: "M-10 137.5 L 590 137.5 Q 650 137.5 672 70 L 690 -10", class: "ra-road-stroke ra-road-b" }));
     add(s("line", { x1: 0, y1: 137.5, x2: 590, y2: 137.5, class: "g-line ra-thin", "stroke-dasharray": "8 6" }));
     add(s("path", { d: "M590 137.5 Q 650 137.5 672 70 L 690 -10", class: "g-line ra-thin", "stroke-dasharray": "8 6" }));
-    [334, 344].forEach(function (x) { add(s("line", { x1: x, y1: 0, x2: x, y2: 280, class: "ra-rail" })); });
+    add(G().track({ x: 339, y1: 0, y2: 280, gauge: 9, road: [120, 155] }));
     [114, 161].forEach(function (y) { add(s("line", { x1: 478, y1: y, x2: 572, y2: y, class: "ra-railing" })); });
     add(miniBusStop(150, 168));
     add(miniA32(318, 172, 8));
-    [[640, 190, 22], [700, 170, 26], [690, 230, 22], [620, 236, 18]].forEach(function (t) { add(s("circle", { cx: t[0], cy: t[1], r: t[2], class: "ra-tree" })); });
+    [[640, 190, 22], [700, 170, 26], [690, 230, 22], [620, 236, 18], [60, 60, 20], [110, 40, 15], [420, 60, 18], [210, 236, 17], [420, 226, 20]].forEach(function (t) { add(G().tree({ x: t[0], y: t[1], r: t[2] })); });
     add(label(150, 196, "zastávka", "ra-svg-small"));
     add(label(339, 270, "trať", "ra-svg-small"));
     add(label(525, 270, "potok, most", "ra-svg-small"));
@@ -748,7 +808,11 @@
       var T_MAX = (XM + 10 - X_LAST0) / V + 1500;                     // poslední auto se zařadilo + 1,5 s
       var svg = svgRoot("0 0 " + W + " " + H, "Animace zipování: auta z obou pruhů se střídají po jednom v místě, kde pravý pruh končí");
       svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "g-grass" }));
+      [[30, 26, 17], [150, 20, 13], [330, 28, 18], [560, 22, 15], [690, 30, 17], [120, 168, 14], [300, 172, 12], [600, 150, 20], [668, 170, 15]].forEach(function (q) { svg.appendChild(G().tree({ x: q[0], y: q[1], r: q[2] })); });
+      svg.appendChild(s("path", { d: "M0 55 H" + W + " V101 H" + (XM + 61) + " L" + (XM + 1) + " 141 H0 Z", class: "ra-verge" }));
       svg.appendChild(s("path", { d: "M0 58 H" + W + " V98 H" + (XM + 60) + " L" + XM + " 138 H0 Z", class: "g-asphalt" }));
+      [70, 86].forEach(function (y) { svg.appendChild(s("path", { d: "M0 " + y + " H" + W, class: "g-wear" })); });
+      [110, 126].forEach(function (y) { svg.appendChild(s("path", { d: "M0 " + y + " H" + (XM - 10), class: "g-wear" })); });
       svg.appendChild(s("line", { x1: 0, y1: 61, x2: W, y2: 61, class: "g-line ra-edge" }));
       svg.appendChild(s("path", { d: "M0 135 H" + XM + " L" + (XM + 56) + " 99 H" + W, class: "g-line ra-edge", fill: "none" }));
       svg.appendChild(s("line", { x1: 0, y1: 98, x2: XM - 40, y2: 98, class: "g-line", "stroke-dasharray": "14 10" }));
@@ -760,17 +824,17 @@
       var palette = [G().COLORS.blue, G().COLORS.me, G().COLORS.green, G().COLORS.red, G().COLORS.grey, G().COLORS.teal, G().COLORS.purple, G().COLORS.yellow];
       for (var k = 0; k < N; k++) {
         var left = k % 2 === 0;
-        var c = G().car({ x: 0, y: 0, angle: 90, color: palette[k % palette.length], label: String(k + 1) });
+        var c = G().car({ x: 0, y: 0, angle: 90, color: palette[k % palette.length], label: String(k + 1), blink: left ? null : "left" });
         svg.appendChild(c);
-        cars.push({ el: c, k: k, left: left });
+        cars.push({ el: c, k: k, left: left, blink: c.querySelector(".g-blink") });
       }
       var t = 0, playing = false, raf = null, preview = true; // preview = úvodní statický záběr uprostřed děje
       function pos(car, time) {
         var x = XM + 120 - car.k * D + V * time - 0; // pořadí v průběžném pruhu = k
         var y = car.left ? YL : YR, ang = 90;
         if (!car.left) {
-          var a = XM - 70, b = XM + 10; // úsek přejetí
-          if (x > a) { var u = Math.min(1, (x - a) / (b - a)); var e = u * u * (3 - 2 * u); y = YR + (YL - YR) * e; ang = 90 - 22 * Math.sin(Math.PI * u); }
+          var a = XM - 84, b = XM + 12; // úsek přejetí
+          if (x > a) { var u = Math.min(1, (x - a) / (b - a)); var e = u * u * (3 - 2 * u); y = YR + (YL - YR) * e; ang = 90 - Math.atan2((YR - YL) * 6 * u * (1 - u), b - a) * 180 / Math.PI; }
         }
         return { x: x, y: y, a: ang };
       }
@@ -778,8 +842,8 @@
       function paint() {
         cars.forEach(function (c) {
           var p = pos(c, t);
-          c.el.setAttribute("transform", "translate(" + p.x + " " + p.y + ") rotate(" + p.a + ")");
-          var lab = c.el.querySelector(".g-label"); if (lab) lab.setAttribute("transform", "rotate(" + (-p.a) + ")");
+          G().pose(c.el, p.x, p.y, p.a);
+          if (c.blink) c.blink.style.display = p.x > XM - 230 && p.x < XM + 8 ? "" : "none"; // blinkr až těsně před zařazením
           c.el.style.display = p.x < -30 || p.x > W + 30 ? "none" : "";
         });
         slider.value = String(Math.round(t));
@@ -858,7 +922,7 @@
 
       function scene() {
         var svg = svgRoot("40 40 320 360", "Křižovatka shora: " + sc.label);
-        var cr = G().crossroad({ size: 400, road: 100, noCenter: !!sc.oneway });
+        var cr = G().crossroad({ size: 400, road: 100, noCenter: !!sc.oneway, inset: 40 });
         svg.appendChild(cr);
         if (sc.oneway) {
           [[200, 0, 200, 145], [0, 200, 145, 200], [255, 200, 400, 200]].forEach(function (l) { svg.appendChild(s("line", { x1: l[0], y1: l[1], x2: l[2], y2: l[3], class: "g-line", "stroke-dasharray": "14 10" })); });
@@ -900,8 +964,9 @@
           var other = null;
           if (sc.other) { svg.appendChild(G().route(sc.other, { color: "var(--accent)", width: 3, dashed: true, opacity: .7 })); other = G().car({ x: 188, y: 70, angle: 180, color: G().COLORS.blue, blink: "left" }); svg.appendChild(other); }
           if (G().animateAlong) {
-            G().animateAlong(meCar, sc.path, 2600);
-            if (other) G().animateAlong(other, sc.other, 2600);
+            var inView = function (d) { return d.replace("L-20 ", "L72 ").replace("L420 ", "L328 "); }; // auto dojede jen k okraji výřezu
+            G().drive(meCar, inView(sc.path), 3000);
+            if (other) G().drive(other, inView(sc.other), 3000);
           }
           res.appendChild(h("div", { class: "w-result " + (good ? "good" : "bad") },
             h("span", { text: good ? "Správně. " : "Ne – správně je „" + okPos.t + "“. " }), h("span", { class: "ra-why", text: sc.why }), " ", h("span", { class: "ra-law", text: sc.law })));

@@ -67,10 +67,9 @@
 .sf-t-axis { font-size: 14px; font-weight: 600; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .sf-t-seg { font-size: 14px; font-weight: 700; fill: var(--ink); }
 .sf-t-pill { font-size: 15px; font-weight: 750; fill: var(--ink); }
-.sf-t-onroad { fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .55); stroke-width: 3px; }
+.sf-t-onroad { fill: #fff !important; paint-order: stroke; stroke: rgba(0, 0, 0, .55); stroke-width: 3px; }
 .sf-t-angle { font-size: 22px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .55); stroke-width: 4px; }
 .sf-axis { stroke: var(--line-strong); stroke-width: 1.5; }
-.sf-ground { fill: var(--surface-2); }
 .sf-seg-react { fill: var(--sf-react); }
 .sf-seg-brake { fill: var(--sf-brake); }
 .sf-mark { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: .55; }
@@ -82,8 +81,6 @@
 
 /* odstup */
 .sf-tree-line { stroke: #f2c230; stroke-width: 2; stroke-dasharray: 5 4; }
-.sf-tree-crown { fill: #3f9a4a; stroke: #2a6d33; stroke-width: 1.5; }
-.sf-tree-hi { fill: #6fc06f; }
 
 /* zorné pole */
 .sf-vf-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -128,15 +125,17 @@ li.out .sf-dot { background: var(--bad); color: var(--surface); }
 
 /* noc – scéna je vždy noční (pevné barvy) */
 .sf-stage-night { background: #0c1018; border-color: #222a36; }
-.sf-night-bg { fill: #121a14; }
-.sf-night-road { fill: #1c2029; }
-.sf-night-line { stroke: #6f7887; fill: none; }
+.sf-night-bg { fill: #10151d; }
+.sf-night-dark { filter: brightness(.2) saturate(.55); }
+[data-theme="dark"] .sf-night-dark { filter: brightness(.42) saturate(.55); }
+.sf-night-lit { filter: brightness(1.55); }
+[data-theme="dark"] .sf-night-lit { filter: brightness(2.9); } /* textury tmavého režimu vrátí na denní jas */
+.sf-night-car > .g-sprite { filter: brightness(.5) saturate(.85); }
 .sf-mark-night { stroke: #e7ecf5; opacity: .5; }
 .sf-t-night { fill: #e7ecf5; }
 .sf-on-night.sf-axis { stroke: #4a5363; }
 .sf-t-axis.sf-on-night, .sf-on-night .sf-t-axis { fill: #aab3c2; }
 text.sf-on-night { fill: #aab3c2; }
-.sf-refl { filter: drop-shadow(0 0 4px #e8ff6a); }
 
 /* mrtvé úhly */
 .sf-bs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -147,7 +146,7 @@ text.sf-on-night { fill: #aab3c2; }
 .sf-presets .w-chip { min-height: 40px; }
 .sf-blind-bg { fill: var(--sf-blind); opacity: .2; }
 .sf-zone { fill: var(--sf-zone); opacity: .38; stroke: var(--sf-zone); stroke-width: 1.5; stroke-opacity: .8; }
-.sf-mirror { fill: #2a2e35; stroke: #fff; stroke-width: 1; }
+.sf-mirror { fill: #1c2027; stroke: rgba(255, 255, 255, .55); stroke-width: .7; }
 .sf-eye { fill: #fff; stroke: #1b2230; stroke-width: 2; }
 .sf-bs-obj { cursor: grab; }
 .sf-bs-halo { fill: none; stroke-width: 3; opacity: .35; }
@@ -178,10 +177,14 @@ text.sf-on-night { fill: #aab3c2; }
 
 /* smyk */
 .sf-skid-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.sf-curve-road { stroke: var(--g-asphalt); }
-.sf-skid-trace { fill: none; stroke: var(--muted); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
-.sf-skid-trace.good { stroke: var(--good); }
-.sf-skid-trace.bad { stroke: var(--bad); }
+.sf-curve-road { stroke: url(#g-tx-asphalt) var(--g-asphalt); }
+.sf-curve-edge { stroke: var(--g-line); }
+.sf-curve-verge { stroke: #8b8a7c; }
+[data-theme="dark"] .sf-curve-verge { stroke: #3c4038; }
+.sf-verge { fill: #8b8a7c; }
+[data-theme="dark"] .sf-verge { fill: #3c4038; }
+.sf-tyre { fill: none; stroke: #0b0d10; stroke-width: 3.4; opacity: .5; stroke-linejoin: round; }
+.sf-skid-left { display: grid; gap: 10px; }
 .sf-skid-q { display: grid; gap: 8px; }
 .sf-skid-text { margin: 0; font-weight: 650; }
 .sf-ans { text-align: left; font: inherit; font-size: .92rem; padding: 10px 12px; min-height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -191,7 +194,7 @@ text.sf-on-night { fill: #aab3c2; }
 .sf-ans.is-dim { opacity: .6; }
 
 /* obsah – vlastní obrázky */
-.sf-fig { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.sf-fig { display: block; width: 100%; height: auto; }
 
 @media (max-width: 640px) {
   .sf-vf-grid, .sf-bs-grid, .sf-skid-grid { grid-template-columns: 1fr; }
@@ -205,7 +208,7 @@ text.sf-on-night { fill: #aab3c2; }
 }
 .sf-skid-ideal { fill: none; stroke: var(--g-line); stroke-width: 2; stroke-dasharray: 3 7; opacity: .5; }
 .sf-wheel { fill: #2a2e35; }
-.sf-wheel-up { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
+.sf-wheel-up { fill: none; stroke: #ffc61a; stroke-width: 2.6; stroke-dasharray: 4 3; }
 .sf-chock { fill: #e9b50f; stroke: #7a5a00; stroke-width: 1.5; stroke-linejoin: round; }
 @media (max-width: 560px) {
   .sf-t-axis, .sf-t-small, .sf-t-seg { font-size: 16px; }

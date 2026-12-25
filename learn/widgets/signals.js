@@ -131,7 +131,8 @@
   };
   /** Svítilna: shape = "full" | "arrow" | "ped" | "bike" | "x" | "down"; rot = otočení šipky (°). Vrací {g, set(state)} */
   function lamp(cx, cy, r, color, shape, rot) {
-    var c = LAMP[color];
+    var c = LAMP[color], G = root.Gfx, full = !shape || shape === "full", halo = color === "yellow" ? "amber" : color;
+    if (G && G.ensureTextures) G.ensureTextures();
     function face(fill) {
       if (shape === "arrow") return s("path", { d: arrowShape(r), fill: fill, transform: rot ? "rotate(" + rot + ")" : null });
       if (shape === "ped") return pedIcon(0, 1, r / 13, fill);
@@ -139,25 +140,36 @@
       if (shape === "down") return s("path", { d: "M0 " + (r * .62) + " L" + (-r * .55) + " " + (-r * .05) + " L" + (-r * .2) + " " + (-r * .05) + " L" + (-r * .2) + " " + (-r * .62) + " L" + (r * .2) + " " + (-r * .62) + " L" + (r * .2) + " " + (-r * .05) + " L" + (r * .55) + " " + (-r * .05) + " Z", fill: fill });
       return s("circle", { r: r, fill: fill });
     }
-    var bg = shape === "full" ? null : s("circle", { r: r, fill: "#101114" });
-    var rays = grp({ class: "sg-lamp-rays", stroke: c.on, "stroke-width": 2.2, "stroke-linecap": "round" });
+    function lens(on) { return full ? s("circle", { r: r, fill: "url(#g-lens-" + color + (on ? "" : "-off") + ") " + (on ? c.on : c.off) }) : face(on ? c.on : c.off); }
+    var rays = grp({ class: "sg-lamp-rays", stroke: c.on, "stroke-width": 2.2, "stroke-linecap": "round" }); // „bliká“, jen když jsou animace vypnuté
     for (var i = 0; i < 8; i++) {
       var a = i * Math.PI / 4, r1 = r + 6, r2 = r + 11;
       rays.appendChild(s("line", { x1: Math.cos(a) * r1, y1: Math.sin(a) * r1, x2: Math.cos(a) * r2, y2: Math.sin(a) * r2 }));
     }
+    function led() { return s("circle", { r: r, fill: "url(#g-led)" }); }
     var on = grp({ class: "sg-lamp-on" },
-      s("circle", { r: r * 1.55, fill: c.on, opacity: .28, class: "sg-lamp-glow" }),
-      shape !== "full" ? s("circle", { r: r, fill: "#101114" }) : null,
-      face(c.on),
-      shape === "full" ? s("ellipse", { cx: -r * .3, cy: -r * .35, rx: r * .32, ry: r * .2, fill: "#fff", opacity: .35 }) : null);
-    var g = grp({ class: "sg-lamp", transform: "translate(" + cx + " " + cy + ")" },
-      s("circle", { r: r + 3, fill: "#0b0c0f" }), bg, face(c.off), on, rays);
+      full ? null : s("circle", { r: r, fill: "#0d0e11" }), s("circle", { r: r * 2.3, fill: "url(#g-glow-" + halo + ")", class: "sg-lamp-glow" }),
+      full ? null : grp({ opacity: .55 }, face(c.on)), lens(true), led(),
+      full ? s("circle", { r: r * .62, fill: "url(#g-glow-white)", opacity: .55 }) : null);
+    var el = grp({ class: "sg-lamp", transform: "translate(" + cx + " " + cy + ")" },
+      s("circle", { r: r + 3, fill: "#07080a" }), s("circle", { r: r + 2.2, fill: "none", stroke: "#3b4048", "stroke-width": .7 }), full ? null : s("circle", { r: r, fill: "#0d0e11" }), lens(false), led(),
+      s("path", { d: "M" + (-r * .74) + " " + (-r * .3) + " A" + r * .8 + " " + r * .8 + " 0 0 1 " + r * .16 + " " + (-r * .78) + " A" + r * 1.05 + " " + r * 1.05 + " 0 0 0 " + (-r * .74) + " " + (-r * .3) + " Z", fill: "#fff", opacity: full ? .22 : .1 }), on, rays);
     return {
-      g: g,
+      g: el,
       set: function (st) { // off | on | blink | blink-alt
-        g.setAttribute("class", "sg-lamp" + (st === "on" ? " is-on" : st === "blink" ? " is-blink" : st === "blink-alt" ? " is-blink alt" : ""));
+        el.setAttribute("class", "sg-lamp" + (st === "on" ? " is-on" : st === "blink" ? " is-blink" : st === "blink-alt" ? " is-blink alt" : ""));
       }
     };
+  }
+  /** Stínítko nad svítilnou (0, cy) o poloměru r. */
+  function visor(cy, r, m) {
+    var a = r + (m || 5), y = cy + r * .22, d = "M" + -a + " " + y + " A" + a + " " + a + " 0 0 1 " + a + " " + y + " L" + (a - 2.6) + " " + y;
+    return grp(null, s("path", { d: d + " A" + (a - 2.6) + " " + r * .98 + " 0 0 0 " + (2.6 - a) + " " + y + " Z", fill: "#08090b" }), s("path", { d: "M" + -a + " " + y + " A" + a + " " + a + " 0 0 1 " + a + " " + y, fill: "none", stroke: "#4d535c", "stroke-width": .9 }));
+  }
+  /** Skříň pro jednu či více svítilen: černá plocha s bílým lemem a vystouplé komory. */
+  function housing(x, y, w, hh, rx) {
+    return grp(null, s("rect", { x: x + 2, y: y + 3, width: w, height: hh, rx: rx, fill: "#000", opacity: .22 }), s("rect", { x: x, y: y, width: w, height: hh, rx: rx, fill: "#15171b" }),
+      s("rect", { x: x + 1.6, y: y + 1.6, width: w - 3.2, height: hh - 3.2, rx: rx - 1.2, fill: "none", stroke: "#f2f2f2", "stroke-width": 1.8 }));
   }
   /** Skříň návěstidla se svítilnami pod sebou. specs: [{color, shape, rot}] → {g, lamps[]} */
   function signalHead(x, y, specs, r, opts) {
@@ -165,13 +177,13 @@
     r = r || 16;
     var gap = r * 2 + 10, w = r * 2 + 16, hh = specs.length * gap + 6;
     var g = grp({ class: "sg-head", transform: "translate(" + x + " " + y + ")" });
-    if (opts.backplate !== false) g.appendChild(s("rect", { x: -w / 2 - 7, y: -7, width: w + 14, height: hh + 14, rx: 10, fill: "#16181d", stroke: "#f2f2f2", "stroke-width": 2 }));
-    g.appendChild(s("rect", { x: -w / 2, y: 0, width: w, height: hh, rx: 8, fill: "#24272e" }));
+    if (opts.backplate !== false) g.appendChild(housing(-w / 2 - 7, -7, w + 14, hh + 14, 10));
+    specs.forEach(function (sp, i) {
+      L.append(g, [s("rect", { x: -w / 2, y: i * gap + 3, width: w, height: gap - .8, rx: 5, fill: "url(#g-housing) #24272e" }), s("path", { d: "M" + (-w / 2 + 4) + " " + (i * gap + 3.6) + " h" + (w - 8), stroke: "#fff", "stroke-width": .7, opacity: .16 })]);
+    });
     var lamps = specs.map(function (sp, i) {
-      var cy = 3 + gap / 2 + i * gap;
-      g.appendChild(s("path", { d: "M" + (-r - 4) + " " + (cy - r - 2) + " h" + (2 * r + 8) + " l-4 7 h" + (-(2 * r)) + " z", fill: "#0d0e11", opacity: .9 })); // stříška
-      var lp = lamp(0, cy, r, sp.color, sp.shape || "full", sp.rot);
-      g.appendChild(lp.g);
+      var cy = 3 + gap / 2 + i * gap, lp = lamp(0, cy, r, sp.color, sp.shape || "full", sp.rot);
+      L.append(g, [lp.g, visor(cy, r)]);
       return lp;
     });
     return { g: g, lamps: lamps, height: hh, width: w };
@@ -376,8 +388,8 @@
   });
   ssign("S5", "Doplňková zelená šipka", "Svítí spolu s červenou (nebo žlutou): smíte jet ve směru šipky, ale musíte dát přednost vozidlům a chodcům ve volném směru.", function (el) {
     var hd = signalHead(0, 0, FULL3, 11); hd.lamps[0].set("on");
-    var aux = lamp(42, 3 + 16, 9, "green", "arrow"); aux.set("on");
-    var g = grp({ transform: "translate(36 " + (50 - hd.height * 0.85 / 2) + ") scale(0.85)" }, hd.g, grp({}, s("rect", { x: 29, y: 4, width: 26, height: 30, rx: 5, fill: "#24272e", stroke: "#f2f2f2", "stroke-width": 1.5 }), aux.g));
+    var aux = lamp(45, 21, 11, "green", "arrow"); aux.set("on");
+    var g = grp({ transform: "translate(34 " + (50 - hd.height * 0.85 / 2) + ") scale(0.85)" }, hd.g, grp({}, housing(28, 1, 34, 40, 6), aux.g, grp({ transform: "translate(45 0)" }, visor(21, 11, 3.6))));
     el.appendChild(g);
   });
   ssign("S7", "Přerušované žluté světlo", "Bliká žlutě: nejde o křižovatku řízenou světelnými signály – zvýšená opatrnost, platí značky a obecná pravidla.", function (el) {
@@ -388,9 +400,9 @@
   ssign("S9a", "Signál pro chodce „Stůj!“", "Chodec nesmí vstupovat na vozovku.", function (el) { headSign(el, [{ color: "red", shape: "ped" }, { color: "green", shape: "ped" }], ["on"], 14); });
   ssign("S9b", "Signál pro chodce „Volno“", "Chodec smí přecházet; rozsvítí-li se „Stůj!“, přechod rychle dokončí.", function (el) { headSign(el, [{ color: "red", shape: "ped" }, { color: "green", shape: "ped" }], ["off", "on"], 14); });
   function warnBoard(el, mode) {
-    el.appendChild(s("rect", { x: 10, y: 22, width: 80, height: mode === "s13" ? 40 : 66, rx: 9, fill: "#16181d", stroke: "#f2f2f2", "stroke-width": 2 }));
+    el.appendChild(housing(10, 22, 80, mode === "s13" ? 40 : 66, 9));
     var a = lamp(31, 42, 11, "red"), b = lamp(69, 42, 11, "red");
-    el.appendChild(a.g); el.appendChild(b.g);
+    [a, b].forEach(function (l, i) { L.append(el, [l.g, grp({ transform: "translate(" + (i ? 69 : 31) + " 0)" }, visor(42, 11, 3.6))]); });
     if (mode !== "s13") { var w = lamp(50, 70, 9, "white"); el.appendChild(w.g); return { a: a, b: b, w: w }; }
     return { a: a, b: b };
   }
@@ -427,6 +439,7 @@
     el.appendChild(s("rect", { x: 22, y: 82, width: 56, height: 9, rx: 3, fill: "#2a2e35" }));
     el.appendChild(s("path", { d: "M44 12 L56 12 L72 84 L28 84 Z", fill: "#ef5a1f" }));
     el.appendChild(s("path", { d: "M40.5 30 L59.5 30 L62.5 44 L37.5 44 Z M35 56 L65 56 L67.6 68 L32.4 68 Z", fill: "#f4f4f0" }));
+    L.append(el, [s("path", { d: "M53 12 L56 12 L72 84 L58 84 Z", fill: "#000", opacity: .2 }), s("path", { d: "M46 12 L48.5 12 L42 84 L35 84 Z", fill: "#fff", opacity: .28 }), s("ellipse", { cx: 50, cy: 12, rx: 6, ry: 2, fill: "#b53f10" }), s("path", { d: "M28 84 h44", stroke: "#8c2f0c", "stroke-width": 1.4, opacity: .6 }), s("path", { d: "M24 83.4 h52", stroke: "#fff", "stroke-width": .8, opacity: .3 })]);
   });
   zsign("Z2", "Zábrana pro označení uzavírky", "Označuje úplnou uzavírku nebo ohrazuje pracovní místo – dál nejeďte.", function (el) {
     el.appendChild(s("rect", { x: 18, y: 52, width: 5, height: 40, fill: "#6c7380" })); el.appendChild(s("rect", { x: 77, y: 52, width: 5, height: 40, fill: "#6c7380" }));
@@ -442,7 +455,7 @@
     [26, 50, 74].forEach(function (x) { el.appendChild(chevron(x, 50, 1.15, "left")); });
   });
   function board(el, build) {
-    el.appendChild(s("rect", { x: 46, y: 80, width: 8, height: 16, fill: "#6c7380" }));
+    el.appendChild(s("rect", { x: 46, y: 80, width: 8, height: 16, fill: "url(#g-metal) #6c7380" }));
     build();
   }
   zsign("Z4a", "Směrovací deska se šikmými pruhy se sklonem vlevo", "Usměrňuje provoz ve směru sklonu pruhů – objíždí se vlevo.", function (el) { board(el, function () { stripes(el, 34, 6, 32, 76, 1, "#f4f4f0", RED, 13); }); });
@@ -467,6 +480,8 @@
     var body = { white: "#f7f7f5", red: "#d9262c", blue: "#1f6fc0" }[color];
     el.appendChild(s("path", { d: "M" + (x - 8) + " 96 L" + (x - 8) + " 12 L" + (x + 8) + " 6 L" + (x + 8) + " 96 Z", fill: body, stroke: "#1b2230", "stroke-width": 1.4, "stroke-linejoin": "round", transform: side === "right" ? "translate(" + (2 * x) + " 0) scale(-1 1)" : null }));
     el.appendChild(s("path", { d: "M" + (x - 8) + " 30 L" + (x + 8) + " 26 L" + (x + 8) + " 42 L" + (x - 8) + " 46 Z", fill: "#1b2230", transform: side === "right" ? "translate(" + (2 * x) + " 0) scale(-1 1)" : null }));
+    var turn = side === "right" ? "translate(" + (2 * x) + " 0) scale(-1 1)" : null;
+    L.append(el, [s("path", { d: "M" + (x + 3) + " 8 L" + (x + 7.3) + " 6.8 V95.3 H" + (x + 3) + " Z", fill: "#000", opacity: .16, transform: turn }), s("path", { d: "M" + (x - 6.4) + " 12.2 L" + (x - 3.8) + " 11.2 V95.3 H" + (x - 6.4) + " Z", fill: "#fff", opacity: color === "white" ? .9 : .3, transform: turn })]);
     if (side === "left") el.appendChild(s("rect", { x: x - 2.5, y: 29.5, width: 5, height: 12, fill: refl }));
     else { el.appendChild(s("rect", { x: x - 5, y: 30, width: 10, height: 4.2, fill: refl })); el.appendChild(s("rect", { x: x - 5, y: 36.5, width: 10, height: 4.2, fill: refl })); }
   }
@@ -489,6 +504,7 @@
     var gg = grp({ "clip-path": "url(#" + cp + ")" }, s("rect", { x: 6, y: 46, width: 88, height: 42, fill: "#f2c200" }));
     for (var i = -2; i < 10; i++) gg.appendChild(s("path", { d: "M" + (i * 14) + " 90 L" + (i * 14 + 18) + " 46 L" + (i * 14 + 29) + " 46 L" + (i * 14 + 11) + " 90 Z", fill: "#1b2230" }));
     el.appendChild(gg);
+    L.append(el, [s("path", { d: "M14 74 Q22 63 34 59 Q50 53 66 58 Q50 57 36 64 Q24 70 18 80 Z", fill: "#fff", opacity: .3 }), s("path", { d: "M10 84 Q10 78 14 73 Q50 84 86 73 Q90 78 90 84 Z", fill: "#000", opacity: .22 })]);
     el.appendChild(s("path", { d: "M10 84 Q10 68 28 58 Q50 50 72 58 Q90 68 90 84", fill: "none", stroke: "#1b2230", "stroke-width": 2.6, "stroke-linejoin": "round" }));
   });
 
@@ -595,19 +611,19 @@
       // --- Návěstidlo
       var head = svgRoot("0 0 150 290", "Světelné signalizační zařízení", "tl-headsvg");
       var signSlot = grp({ transform: "translate(52 26)" });
-      head.appendChild(s("rect", { x: 49, y: 0, width: 6, height: 290, fill: "#7a818c" }));
+      L.append(head, [G.backdrop({ w: 150, y: 292, h: 292 }), s("rect", { x: 48.5, y: 0, width: 7, height: 290, fill: "url(#g-metal)" })]);
       head.appendChild(signSlot);
       var fullHead = signalHead(52, 64, [{ color: "red" }, { color: "yellow" }, { color: "green" }], 22);
       var dirHead = signalHead(52, 64, [{ color: "red", shape: "arrow" }, { color: "yellow", shape: "arrow" }, { color: "green", shape: "arrow" }], 22);
       head.appendChild(fullHead.g); head.appendChild(dirHead.g);
       var auxLamp = lamp(0, 0, 14, "green", "arrow");
       var auxBox = grp({ transform: "translate(112 " + (64 + 3 + 27) + ")" },
-        s("rect", { x: -20, y: -21, width: 40, height: 42, rx: 7, fill: "#24272e", stroke: "#f2f2f2", "stroke-width": 2 }), auxLamp.g);
+        s("rect", { x: -32, y: -3, width: 16, height: 6, fill: "#2a2e35" }), housing(-20, -21, 40, 42, 7), auxLamp.g, visor(0, 14));
       var pedLamp = lamp(0, 0, 14, "yellow", "ped");
       var pedBox = grp({ transform: "translate(112 " + (64 + 3 + 27 + 108) + ")" },
-        s("rect", { x: -20, y: -21, width: 40, height: 42, rx: 7, fill: "#24272e", stroke: "#f2f2f2", "stroke-width": 2 }), pedLamp.g);
+        s("rect", { x: -32, y: -3, width: 16, height: 6, fill: "#2a2e35" }), housing(-20, -21, 40, 42, 7), pedLamp.g, visor(0, 14));
       head.appendChild(auxBox); head.appendChild(pedBox);
-      var flashLbl = s("text", { x: 52, y: 252, "text-anchor": "middle", class: "tl-flash-label", text: "" });
+      var flashLbl = s("text", { x: 52, y: 264, "text-anchor": "middle", class: "tl-flash-label", text: "" });
       head.appendChild(flashLbl);
 
       // --- Scéna shora
@@ -617,13 +633,42 @@
       var mid = routeLayer(scene);
       var routeP = s("path", { class: "tl-route", fill: "none" });
       scene.appendChild(routeP);
-      var pedE = G.pedestrian({ x: 270, y: 240, angle: 0, scale: 1.8 }), pedW = G.pedestrian({ x: 130, y: 160, angle: 180, scale: 1.8, color: G.COLORS.teal });
-      var oncoming = G.car({ x: 175, y: 92, angle: 180, color: G.COLORS.blue });
-      var fromLeft = G.car({ x: 52, y: 225, angle: 90, color: G.COLORS.green });
-      var fromRight = G.car({ x: 348, y: 175, angle: -90, color: G.COLORS.purple });
-      [pedE, pedW, oncoming, fromLeft, fromRight].forEach(function (x) { scene.appendChild(x); });
-      var me = G.car({ x: 225, y: 300, color: G.COLORS.me, label: "Vy" });
-      scene.appendChild(me);
+      var cast = grp({ class: "tl-cast" }), run = 0, waiting = false, first = true;
+      scene.appendChild(cast);
+      /** Účastníci na výchozích místech. Při každé změně vznikají znovu, takže rozjetá animace předchozí situace skončí. */
+      function setCast(sh, y) {
+        var A = { me: G.car({ x: 225, y: y, color: G.COLORS.me, label: "Vy", blink: { left: "left", uturn: "left", right: "right" }[st.m] }) };
+        if (sh.ped === "e") A.ped = G.pedestrian({ x: 270, y: 234, angle: 0, scale: 1.35 });
+        if (sh.ped === "w") A.ped = G.pedestrian({ x: 130, y: 172, angle: 180, scale: 1.35, color: G.COLORS.teal });
+        if (sh.oncoming) A.oncoming = G.car({ x: 175, y: 92, angle: 180, color: G.COLORS.blue });
+        if (sh.fromLeft) A.fromLeft = G.car({ x: 52, y: 225, angle: 90, color: G.COLORS.green });
+        if (sh.fromRight) A.fromRight = G.car({ x: 348, y: 175, angle: -90, color: G.COLORS.purple });
+        L.clear(cast); cast.classList.remove("in"); cast.getBoundingClientRect(); cast.classList.add("in");
+        ["ped", "oncoming", "fromLeft", "fromRight", "me"].forEach(function (k) { if (A[k]) cast.appendChild(A[k]); });
+        return A;
+      }
+      function later(ms, fn) { var id = run; setTimeout(function () { if (id === run && el.isConnected) fn(); }, ms); }
+      /** Stůj: auto dojede k čáře a zastaví. Volno: nejdřív projedou a projdou ti, kdo mají přednost, pak odbočí „Vy“. */
+      function perform(v, canGo) {
+        var sh = v.show || {}, halt = v.kind === "stop" || v.kind === "ready", still = first || reduced(), was = waiting;
+        run++; first = false; waiting = halt;
+        var A = setCast(sh, halt ? 283 : 300);
+        if (halt) { if (!still && !was) G.drive(A.me, "M225 396 V283", 1500, { from: 90 }); return; }
+        if (still || !canGo) return;
+        if (A.ped) { var e = sh.ped === "e"; A.ped.setAttribute("transform", "translate(" + (e ? "270 268" : "130 134") + ") scale(1.35)"); }
+        later(timer ? 200 : 700, function () {
+          var wait = 0;
+          if (A.ped) { G.walk(A.ped, e ? 270 : 130, e ? 130 : 268, 3700); wait = 1900; }
+          if (A.oncoming) { G.drive(A.oncoming, "M175 92 V440", 2300, { stop: false, from: 40 }); if (st.m !== "straight") wait = Math.max(wait, 1300); }
+          if (A.fromLeft) { G.drive(A.fromLeft, "M52 225 H440", 2300, { stop: false, from: 60 }); wait = Math.max(wait, 1500); }
+          if (A.fromRight) { G.drive(A.fromRight, "M348 175 H-40", 2300, { stop: false, from: 60 }); wait = Math.max(wait, 1300); }
+          later(wait, function () {
+            var id = run;
+            G.drive(A.me, "M225 300 L" + routes[st.m].slice(1).replace("L225 18", "L225 -40").replace("L392 225", "L440 225").replace("L8 175", "L-40 175").replace("L175 392", "L175 440"), { straight: 2100, right: 2500, left: 2800, uturn: 3600 }[st.m], { stop: false })
+              .then(function () { if (id === run && !timer) later(900, function () { setCast(sh, 300); }); });
+          });
+        });
+      }
       var stopX = grp({ class: "tl-stopx" }, s("circle", { cx: 225, cy: 247, r: 11 }), s("path", { d: "M219 241 L231 253 M231 241 L219 253" }));
       scene.appendChild(stopX);
       var routes = {
@@ -641,7 +686,7 @@
       var signCtl = chipGroup("Značka u semaforu", TL_SIGN, st.sign, function (v) { st.sign = v; render(); });
       var playBtn = h("button", { type: "button", class: "btn small tl-play", text: "▶ Přehrát cyklus", onclick: function () { timer ? stopCycle() : startCycle(); } });
 
-      var CYCLE = [["red", 2600], ["redyellow", 1300], ["green", 2600], ["yellow", 1400]];
+      var CYCLE = [["red", 2800], ["redyellow", 1300], ["green", 4300], ["yellow", 1900]];
       var timer = null, ci = 0;
       function startCycle() {
         ci = 0; playBtn.textContent = "■ Zastavit"; st.close = false; closeChip.setAttribute("aria-pressed", "false");
@@ -670,12 +715,6 @@
 
         var v = tlVerdict(p, st.m, st.sign, st.close);
         vb.set(v);
-        var sh = v.show || {};
-        pedE.style.display = sh.ped === "e" ? "" : "none";
-        pedW.style.display = sh.ped === "w" ? "" : "none";
-        oncoming.style.display = sh.oncoming ? "" : "none";
-        fromLeft.style.display = sh.fromLeft ? "" : "none";
-        fromRight.style.display = sh.fromRight ? "" : "none";
         var k = v.kind;
         var routeD = (p === "dir" && st.m !== "right") ? "" : routes[st.m];
         routeP.setAttribute("d", routeD || routes[st.m]);
@@ -684,7 +723,7 @@
         routeP.setAttribute("marker-end", "url(#" + mid + k + ")");
         stopX.style.display = k === "stop" || k === "ready" ? "" : "none";
         stopX.setAttribute("class", "tl-stopx " + k);
-        me.setAttribute("transform", "translate(225 " + (k === "stop" || k === "ready" ? 283 : 300) + ")");
+        perform(v, !!routeD);
       }
 
       el.appendChild(h("div", { class: "sg-split tl-split" },
@@ -750,32 +789,33 @@
       var G = root.Gfx;
 
       // --- Čelní pohled
-      var fv = svgRoot("0 0 280 250", "Železniční přejezd – pohled řidiče", "rx-front");
-      fv.appendChild(s("rect", { x: 0, y: 0, width: 280, height: 250, fill: "transparent" }));
-      fv.appendChild(s("rect", { x: 0, y: 196, width: 280, height: 54, class: "g-grass" }));
-      fv.appendChild(s("rect", { x: 0, y: 194, width: 280, height: 10, fill: "#8a8f98" }));
-      fv.appendChild(s("line", { x1: 0, y1: 196, x2: 280, y2: 196, class: "g-rails", stroke: "#5c626c", "stroke-width": 2.5 }));
-      fv.appendChild(s("line", { x1: 0, y1: 202, x2: 280, y2: 202, stroke: "#5c626c", "stroke-width": 2.5 }));
-      fv.appendChild(s("path", { d: "M70 250 L118 204 L230 204 L278 250 Z", class: "g-asphalt" }));
-      fv.appendChild(s("path", { d: "M174 250 L174 238 M174 228 L174 218 M174 211 L174 206", stroke: "#fff", "stroke-width": 2 }));
-      var train = grp({ class: "rx-train" },
-        s("rect", { x: 20, y: 132, width: 150, height: 62, rx: 8, fill: "#2f6fd4" }),
-        s("rect", { x: 20, y: 132, width: 30, height: 62, rx: 8, fill: "#e9b50f" }),
-        s("rect", { x: 58, y: 144, width: 22, height: 16, rx: 3, fill: "#bfe0f2" }), s("rect", { x: 88, y: 144, width: 22, height: 16, rx: 3, fill: "#bfe0f2" }),
-        s("rect", { x: 118, y: 144, width: 22, height: 16, rx: 3, fill: "#bfe0f2" }), s("rect", { x: 26, y: 144, width: 18, height: 16, rx: 3, fill: "#bfe0f2" }),
-        s("rect", { x: 172, y: 138, width: 120, height: 56, rx: 6, fill: "#2a5fb8" }));
+      var fv = svgRoot("0 -34 280 312", "Železniční přejezd – pohled řidiče", "rx-front");
+      L.append(fv, [G.backdrop({ w: 280, y: 184, h: 218 }), s("rect", { x: 0, y: 178, width: 280, height: 100, class: "g-grass" }),
+        s("path", { d: "M122 192 L150 172 H194 L226 192 Z", class: "g-asphalt" }), // silnice za přejezdem
+        s("rect", { x: 0, y: 188, width: 280, height: 21, class: "g-ballast" }), s("rect", { x: 0, y: 205, width: 280, height: 5, fill: "#000", opacity: .18 })]);
+      var ties = "";
+      for (var tie = 3; tie < 280; tie += 11) ties += "M" + tie + " 207 L" + (tie + (140 - tie) * .06) + " 190 h4.6 L" + (tie + 6) + " 207 Z ";
+      fv.appendChild(s("path", { d: ties, fill: "#a39d93", class: "g-dimmable" }));
+      fv.appendChild(s("path", { d: "M121.6 187.4 H226.4 L233 209 H113 Z", fill: "#494d53", class: "g-dimmable" })); // přejezdové panely
+      fv.appendChild(s("path", { d: "M44 278 L113 209 L233 209 L304 278 Z", class: "g-asphalt" }));
+      [[193.5, 1.5], [203, 2.2]].forEach(function (q) {
+        L.append(fv, [s("path", { d: "M0 " + (q[0] + q[1] * .7) + " H280", stroke: "#1c1d20", "stroke-width": q[1] * 1.4, opacity: .8 }), s("path", { d: "M0 " + q[0] + " H280", stroke: "#7a6a5e", "stroke-width": q[1], class: "g-dimmable" }), s("path", { d: "M0 " + (q[0] - q[1] * .35) + " H280", stroke: "#e2e6ea", "stroke-width": q[1] * .45, class: "g-dimmable" })]);
+      });
+      fv.appendChild(s("path", { d: "M48.5 278 L117 209.6 H119 L52.5 278 Z M299.5 278 L229 209.6 H227 L295.5 278 Z", style: "fill:var(--g-line)" }));
+      fv.appendChild(s("path", { d: "M172.6 278 L172.8 259 H175.2 L175.4 278 Z M173 247 L173.1 236 H174.9 L175 247 Z M173.2 229 V221 H174.8 V229 Z M173.4 216 V211 H174.6 V216 Z M150 172 L122 192 M194 172 L226 192", style: "fill:var(--g-line);stroke:var(--g-line);stroke-width:.4" }));
+      var train = grp({ class: "rx-train" }, G.sideVehicle("railcar", { x: -5, y: 202, scale: 16, color: "#1f5fae" }), G.sideVehicle("railcar", { x: 285, y: 202, scale: 16, color: "#1f5fae" })); // dva motorové vozy, jedou vlevo
       var trainWrap = grp({}, train);
       fv.appendChild(trainWrap);
       // výstražník
       var post = grp({});
-      post.appendChild(s("rect", { x: 57, y: 34, width: 6, height: 170, fill: "#9aa1ab" }));
-      post.appendChild(s("rect", { x: 57, y: 150, width: 6, height: 54, fill: "#fff" }));
-      [158, 172, 186].forEach(function (y) { post.appendChild(s("rect", { x: 57, y: y, width: 6, height: 7, fill: RED })); });
+      L.append(post, [s("ellipse", { cx: 66, cy: 216, rx: 22, ry: 5, fill: "url(#g-soft)" }), s("rect", { x: 53, y: 208, width: 14, height: 7, rx: 1.5, fill: "#8d9298" }), s("rect", { x: 57, y: 34, width: 6, height: 176, fill: "url(#g-metal)" }), s("rect", { x: 57, y: 150, width: 6, height: 58, fill: "#f6f6f3" })]);
+      [156, 172, 188].forEach(function (y) { post.appendChild(s("rect", { x: 57, y: y, width: 6, height: 8, fill: RED })); });
+      L.append(post, [s("rect", { x: 61, y: 150, width: 2, height: 58, fill: "#000", opacity: .22 }), s("rect", { x: 57.6, y: 150, width: 1.3, height: 58, fill: "#fff", opacity: .5 })]);
       var crossG = crossSymbol(60, 34, 0.95);
-      var boardG = grp({}, s("rect", { x: 28, y: 64, width: 64, height: 72, rx: 9, fill: "#16181d", stroke: "#f2f2f2", "stroke-width": 2 }));
+      var boardG = grp({}, housing(28, 64, 64, 72, 9));
       var lA = lamp(44, 86, 11, "red"), lB = lamp(76, 86, 11, "red"), lW = lamp(60, 116, 9, "white");
-      boardG.appendChild(lA.g); boardG.appendChild(lB.g); boardG.appendChild(lW.g);
-      var bell = grp({}, s("path", { d: "M68 146 q0 -10 9 -10 q9 0 9 10 l2 4 h-22 z", fill: "#2a2e35" }));
+      [[lA, 44, 86, 11], [lB, 76, 86, 11], [lW, 60, 116, 9]].forEach(function (q) { L.append(boardG, [q[0].g, grp({ transform: "translate(" + q[1] + " 0)" }, visor(q[2], q[3], 3.6))]); });
+      var bell = grp({}, s("path", { d: "M62 141 h9", stroke: "#4c525a", "stroke-width": 2.6 }), s("path", { d: "M68 146 q0 -10 9 -10 q9 0 9 10 l2 4 h-22 z", fill: "url(#g-metal)" }), s("circle", { cx: 77, cy: 151, r: 2, fill: "#2a2e35" }));
       var waves = grp({ class: "rx-waves" }, s("path", { d: "M92 136 q6 7 0 14" }), s("path", { d: "M98 132 q9 11 0 22" }));
       bell.appendChild(waves);
       var stopSignG = grp({ transform: "translate(60 82)" }, smallPrioritySign("stop"));
@@ -783,46 +823,64 @@
       fv.appendChild(post);
       // závora
       var barrier = grp({});
-      barrier.appendChild(s("rect", { x: 236, y: 156, width: 20, height: 48, rx: 3, fill: "#e4e6ea", stroke: "#6c7380", "stroke-width": 1.5 }));
+      L.append(barrier, [s("ellipse", { cx: 250, cy: 213, rx: 24, ry: 5, fill: "url(#g-soft)" }), s("rect", { x: 234, y: 205, width: 24, height: 8, rx: 1.5, fill: "#8d9298" }), s("rect", { x: 236, y: 156, width: 20, height: 52, rx: 3, fill: "#d9dce1", stroke: "#5b626b", "stroke-width": 1 }), s("rect", { x: 249, y: 157, width: 6.5, height: 50, fill: "#000", opacity: .16 }), s("rect", { x: 238, y: 176, width: 9, height: 24, rx: 1, fill: "none", stroke: "#8a919b", "stroke-width": .8 })]);
       var arm = grp({ class: "rx-arm" });
       var armBody = grp({ transform: "translate(-150 -4)" });
       for (var i = 0; i < 6; i++) armBody.appendChild(s("rect", { x: i * 25, y: 0, width: 25, height: 8, fill: i % 2 ? "#f4f4f0" : RED }));
-      armBody.appendChild(s("rect", { x: 0, y: 0, width: 150, height: 8, fill: "none", stroke: "#6c7380", "stroke-width": 1 }));
+      L.append(armBody, [s("rect", { x: 0, y: 0, width: 150, height: 2, fill: "#fff", opacity: .35 }), s("rect", { x: 0, y: 5.4, width: 150, height: 2.6, fill: "#000", opacity: .24 }), s("rect", { x: 148, y: -1, width: 26, height: 10, rx: 1.5, fill: "url(#g-metal)" }), s("rect", { x: 166, y: -5, width: 14, height: 18, rx: 2, fill: "#33383f" })]);
       var armLamps = [lamp(20, 4, 3.5, "red"), lamp(75, 4, 3.5, "red"), lamp(130, 4, 3.5, "red")];
       armLamps.forEach(function (lp) { armBody.appendChild(lp.g); });
       arm.appendChild(armBody);
       barrier.appendChild(arm);
-      barrier.appendChild(s("circle", { cx: 246, cy: 166, r: 5, fill: "#2a2e35" }));
-      var arrowDir = s("path", { class: "rx-label", d: "", fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" });
+      L.append(barrier, [s("circle", { cx: 246, cy: 166, r: 5.4, fill: "#2a2e35" }), s("circle", { cx: 246, cy: 166, r: 2.2, fill: "#aab1ba" })]);
+      var arrowDir = s("path", { class: "rx-label", d: "", fill: "none", stroke: "#1b2230", "stroke-width": 2.4, "stroke-linecap": "round", style: "fill:none" });
       barrier.appendChild(arrowDir);
       fv.appendChild(barrier);
-      var stateLbl = s("text", { x: 140, y: 18, "text-anchor": "middle", class: "rx-label", text: "" });
+      var stateLbl = s("text", { x: 140, y: -15, "text-anchor": "middle", class: "rx-label", text: "" });
       fv.appendChild(stateLbl);
 
       // --- Pohled shora (přejezd výš, aby za ním bylo vidět kolonu)
       var tv = svgRoot("0 0 150 250", "Přejezd shora: pásmo 50 m a místo zastavení", "rx-top");
-      tv.appendChild(s("rect", { x: 0, y: 0, width: 150, height: 250, class: "g-grass" }));
-      tv.appendChild(s("rect", { x: 40, y: 0, width: 70, height: 250, class: "g-asphalt" }));
-      tv.appendChild(s("line", { x1: 75, y1: 0, x2: 75, y2: 250, class: "g-line", "stroke-dasharray": "10 8" }));
-      tv.appendChild(s("rect", { x: 0, y: 86, width: 150, height: 22, fill: "#8a8f98" }));
-      for (var j = 0; j < 15; j++) tv.appendChild(s("rect", { x: j * 10 + 2, y: 87, width: 5, height: 20, fill: "#6b5b4b" }));
-      tv.appendChild(s("line", { x1: 0, y1: 91, x2: 150, y2: 91, stroke: "#c3c8cf", "stroke-width": 2 }));
-      tv.appendChild(s("line", { x1: 0, y1: 103, x2: 150, y2: 103, stroke: "#c3c8cf", "stroke-width": 2 }));
-      var zone = grp({}, s("rect", { x: 40, y: 108, width: 70, height: 114, class: "rx-zone" }),
+      L.append(tv, [s("rect", { x: 0, y: 0, width: 150, height: 250, class: "g-grass" }), s("rect", { x: 37, y: 0, width: 76, height: 250, class: "g-verge" }), s("rect", { x: 40, y: 0, width: 70, height: 250, class: "g-asphalt" })]);
+      [51, 63, 87, 99].forEach(function (x) { tv.appendChild(s("path", { d: "M" + x + " 0 V250", class: "g-wear" })); });
+      L.append(tv, [s("path", { d: "M75 0 V82 M75 116 V250", class: "g-line", "stroke-dasharray": "10 8" }), s("path", { d: "M43 0 V250 M107 0 V250", class: "g-line", "stroke-width": 1.4 }), G.track({ x: 97, y1: 0, y2: 150, gauge: 13, road: [40, 110], horizontal: true })]);
+      [[16, 28, 13, 0], [136, 34, 12, 2], [17, 226, 14, 1], [18, 134, 8, 0], [135, 214, 11, 0]].forEach(function (t) { tv.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
+      var zone = grp({}, s("rect", { x: 40, y: 112, width: 70, height: 110, class: "rx-zone" }),
         s("line", { x1: 30, y1: 222, x2: 120, y2: 222, class: "rx-zone-line" }),
         s("text", { x: 20, y: 167, class: "rx-small", "text-anchor": "middle", transform: "rotate(-90 20 163)", text: "50 m" }));
       tv.appendChild(zone);
       var speedSign = grp({ transform: "translate(130 170)" }, s("circle", { r: 14, fill: "#fff", stroke: RED, "stroke-width": 4 }),
         s("text", { x: 0, y: 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#1b2230", "font-family": "system-ui, sans-serif", text: "50" }));
       tv.appendChild(speedSign);
-      var devDot = grp({ transform: "translate(118 124)" }, s("circle", { r: 7, fill: "#16181d", stroke: "#fff", "stroke-width": 1.5 }), s("circle", { r: 3, fill: RED }));
+      var tA = lamp(-3.6, 0, 2.4, "red"), tB = lamp(3.6, 0, 2.4, "red");
+      var devDot = grp({ transform: "translate(133 131)" }, s("ellipse", { cx: 3, cy: 4, rx: 13, ry: 8, fill: "url(#g-soft)" }), s("rect", { x: -9.5, y: -6, width: 19, height: 12, rx: 3, fill: "#15171b", stroke: "#fff", "stroke-width": 1.2 }), tA.g, tB.g);
       tv.appendChild(devDot);
-      var stopLine = grp({}, s("line", { x1: 76, y1: 0, x2: 110, y2: 0, class: "rx-stopline" }), s("text", { x: 93, y: -5, "text-anchor": "middle", class: "rx-stoptext", text: "STŮJ" }));
+      var stopLine = grp({}, s("line", { x1: 76, y1: 0, x2: 110, y2: 0, class: "rx-stopline" }), s("text", { x: 57, y: 3, "text-anchor": "middle", class: "rx-stoptext", text: "STŮJ" }));
       tv.appendChild(stopLine);
-      var queue = grp({}, G.car({ x: 93, y: 64, color: G.COLORS.grey }), G.car({ x: 93, y: 22, color: G.COLORS.red }));
+      var queue = grp({}, G.car({ x: 93, y: 58, color: G.COLORS.grey, cls: "g-braking" }), G.car({ x: 93, y: 8, color: G.COLORS.red, cls: "g-braking" }));
       tv.appendChild(queue);
-      var me = G.car({ x: 93, y: 228, color: G.COLORS.me });
-      tv.appendChild(me);
+      var cast = grp({ class: "tl-cast" }), run = 0, first = true, halted = false;
+      tv.appendChild(cast);
+      // závora shora: rameno přes pravou polovinu vozovky, při zvedání se zkracuje
+      var topArm = grp({ class: "rx-toparm" }), topBar = grp({ transform: "translate(0 117)" }, s("rect", { x: 111, y: -5, width: 9, height: 10, rx: 1.5, fill: "#d9dce1", stroke: "#5b626b", "stroke-width": .8 }), grp({ transform: "translate(113 0)" }, topArm));
+      for (var ti = 0; ti < 6; ti++) topArm.appendChild(s("rect", { x: -6.5 * (ti + 1), y: -1.4, width: 6.5, height: 2.8, fill: ti % 2 ? "#f4f4f0" : RED }));
+      tv.appendChild(topBar);
+      var topTrain = grp({ class: "rx-train-top" }, G.tram({ x: 0, y: 97, angle: -90, scale: .95, color: "#1f5fae" }), G.tram({ x: 145, y: 97, angle: -90, scale: .95, color: "#1f5fae" }));
+      tv.appendChild(topTrain);
+      /** Vaše auto: k výstražníku dojede a zastaví, jinak přejezd plynule přejede (na 30 km/h pomaleji). */
+      function perform(S, sy) {
+        var halt = S.v.kind === "stop", look = S.stop === "view", still = first || reduced(), was = halted, id = ++run;
+        first = false; halted = halt;
+        function put(y) { var c = G.car({ x: 93, y: y, color: G.COLORS.me }); L.clear(cast); cast.classList.remove("in"); cast.getBoundingClientRect(); cast.classList.add("in"); cast.appendChild(c); return c; }
+        var rest = halt || look ? sy + 24 : 228, me = put(rest);
+        if (still) return;
+        function cross(from) {
+          return G.drive(me, "M93 " + from + " V-40", S.speed === 50 ? 2300 : 3600, { stop: false, from: look ? 0 : 60 }).then(function () { setTimeout(function () { if (id === run && el.isConnected) put(rest); }, 900); });
+        }
+        if (halt) { if (!was) G.drive(me, "M93 290 V" + rest, 1800, { from: 60 }); }
+        else if (look) G.drive(me, "M93 290 V" + rest, 1800, { from: 60 }).then(function (ok) { setTimeout(function () { if (ok && id === run && el.isConnected) cross(rest); }, 1300); });
+        else setTimeout(function () { if (id === run && el.isConnected) cross(rest); }, 700);
+      }
 
       var vb = verdictBox();
       var fSpeed = h("b"), fStop = h("b");
@@ -842,6 +900,10 @@
         barrier.style.display = S.barrier === "none" ? "none" : "";
         var ang = S.barrier === "down" ? 0 : S.barrier === "lowering" ? 40 : S.barrier === "raising" ? 52 : 86;
         arm.style.transform = "translate(246px,166px) rotate(" + ang + "deg)";
+        topBar.style.display = S.barrier === "none" ? "none" : "";
+        topArm.style.transform = "scaleX(" + Math.max(.07, Math.cos(ang * Math.PI / 180)).toFixed(3) + ")";
+        topTrain.style.display = S.train ? "" : "none";
+        tA.set(S.red ? "blink" : "off"); tB.set(S.red ? "blink-alt" : "off");
         armLamps.forEach(function (lp) { lp.set(S.red && S.barrier !== "up" ? "on" : "off"); });
         arrowDir.setAttribute("d", S.barrier === "lowering" ? "M150 58 q-24 14 -26 46 m-6 -7 l6 7 l6 -7" : S.barrier === "raising" ? "M118 104 q2 -32 28 -50 m-9 0 l9 0 l-1 9" : "");
         trainWrap.style.display = S.train ? "" : "none";
@@ -857,8 +919,7 @@
         stopLine.style.display = sy ? "" : "none";
         if (sy) stopLine.setAttribute("transform", "translate(0 " + sy + ")");
         stopLine.querySelector("text").textContent = S.stop === "view" ? "ROZHLED" : "STŮJ";
-        var stopNow = S.v.kind === "stop" || S.stop === "view";
-        me.setAttribute("transform", "translate(93 " + (stopNow && sy ? sy + 24 : 228) + ")");
+        perform(S, sy);
         fSpeed.textContent = S.speed ? "nejvýše " + S.speed + " km/h" : "— (nevjíždět)";
         fStop.textContent = { dev: "před výstražníkem / závorou", cross: "před výstražným křížem (je-li třeba)", view: "kde je rozhled na trať" }[S.stop] || "není třeba";
         vb.set(S.v);
@@ -904,115 +965,30 @@
     return { kind: "stop", key: "stop", title: "„Stůj!“ – zastavte", text: "Pravá paže předpažená, levá upažená: „Stůj!“ platí pro řidiče přijíždějící <b>zezadu a z pravého boku</b> policisty. (Chodci smějí přecházet jen za jeho zády.)", law: PO_LAW + " písm. d)" };
   }
 
-  // --- Postava policisty (pohled zepředu / zezadu / z boku), promítnutá z polohy paží v těle
-  var PO_ARMS = { // [F, R, U] – dopředu, doprava (pravá ruka policisty), nahoru
-    arms: { r: [0, 1, 0], l: [0, -1, 0] },
-    raise: { r: [0, 0.08, 1], l: [0, -0.15, -1] },
-    fwd: { r: [1, 0, 0], l: [0, -1, 0] },
-    down: { r: [0, 0.15, -1], l: [0, -0.15, -1] },
-    terc: { r: [0.15, 0.35, 0.94], l: [0, -0.15, -1] }
-  };
-  var PO_AX = { front: [0, -1, 0], back: [0, 1, 0], left: [-1, 0, 0], right: [1, 0, 0] };
-  var PO_DEP = { front: [1, 0, 0], back: [-1, 0, 0], left: [0, -1, 0], right: [0, 1, 0] };
-  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-  var PO_C = { sleeve: "#2b3d66", trousers: "#26324f", vest: "#c9e21b", stripe: "#e3e7ee", skin: "#f0c9a0", hair: "#5a3d2b", cap: "#f4f4f0", band: "#1d2a4a", glove: "#ffffff" };
-
-  function drawOfficer(view, gesture, opts) {
-    opts = opts || {};
-    var cx = 90, side = view === "left" || view === "right";
-    var tw = side ? 26 : 46, halfW = tw / 2 - 3;
-    var root2 = grp({ class: "po-figure" });
-    var behind = grp({}), body = grp({}), front = grp({});
-    root2.appendChild(behind); root2.appendChild(body); root2.appendChild(front);
-    var faceDir = dot([1, 0, 0], PO_AX[view]); // kam míří obličej na obrazovce (−1 vlevo, 1 vpravo, 0 k divákovi/od)
-    // nohy a boty
-    if (side) {
-      body.appendChild(s("rect", { x: cx - 10, y: 126, width: 20, height: 76, rx: 6, fill: PO_C.trousers }));
-      body.appendChild(s("path", { d: "M" + (cx - 11) + " 200 h22 q" + (faceDir * 10) + " 0 " + (faceDir * 10) + " 7 h-32 z", fill: "#14171c", transform: faceDir < 0 ? "translate(" + (2 * cx) + " 0) scale(-1 1)" : null }));
-    } else {
-      [-1, 1].forEach(function (k) {
-        body.appendChild(s("rect", { x: cx + (k < 0 ? -21 : 3), y: 126, width: 18, height: 76, rx: 6, fill: PO_C.trousers }));
-        body.appendChild(s("rect", { x: cx + (k < 0 ? -23 : 2), y: 199, width: 21, height: 9, rx: 4, fill: "#14171c" }));
-      });
-    }
-    // trup + vesta
-    body.appendChild(s("rect", { x: cx - tw / 2, y: 54, width: tw, height: 78, rx: side ? 10 : 13, fill: PO_C.vest }));
-    [96, 110].forEach(function (y) { body.appendChild(s("rect", { x: cx - tw / 2, y: y, width: tw, height: 6, fill: PO_C.stripe })); });
-    if (view === "back") body.appendChild(s("text", { x: cx, y: 82, "text-anchor": "middle", "font-size": 10, "font-weight": 900, fill: PO_C.band, "font-family": "system-ui, sans-serif", text: "POLICIE" }));
-    if (view === "front") {
-      body.appendChild(s("rect", { x: cx - 3, y: 56, width: 6, height: 40, fill: "#b4cc12" }));
-      body.appendChild(s("rect", { x: cx + 7, y: 68, width: 11, height: 7, rx: 1.5, fill: PO_C.band }));
-    }
-    // krk + hlava
-    body.appendChild(s("rect", { x: cx - 5, y: 46, width: 10, height: 10, fill: PO_C.skin }));
-    body.appendChild(s("circle", { cx: cx, cy: 36, r: 12.5, fill: view === "back" ? PO_C.hair : PO_C.skin }));
-    if (view === "front") {
-      body.appendChild(s("circle", { cx: cx - 4.5, cy: 37, r: 1.6, fill: "#1b2230" }));
-      body.appendChild(s("circle", { cx: cx + 4.5, cy: 37, r: 1.6, fill: "#1b2230" }));
-      body.appendChild(s("path", { d: "M" + (cx - 4) + " 43 q4 3 8 0", stroke: "#8a4b3a", "stroke-width": 1.6, fill: "none", "stroke-linecap": "round" }));
-    } else if (side) {
-      body.appendChild(s("path", { d: "M" + (cx - faceDir * 12.5) + " 33 a12.5 12.5 0 0 " + (faceDir > 0 ? 0 : 1) + " " + (faceDir * 6) + " 14 l" + (faceDir * 2) + " -14 z", fill: PO_C.hair }));
-      body.appendChild(s("circle", { cx: cx + faceDir * 5, cy: 36, r: 1.6, fill: "#1b2230" }));
-      body.appendChild(s("path", { d: "M" + (cx + faceDir * 12) + " 35 l" + (faceDir * 3) + " 4 l" + (-faceDir * 3) + " 1", fill: PO_C.skin, stroke: "#c99a76", "stroke-width": 1 }));
-    }
-    // čepice
-    body.appendChild(s("rect", { x: cx - 13, y: 22, width: 26, height: 7, rx: 2, fill: PO_C.band }));
-    body.appendChild(s("ellipse", { cx: cx, cy: 21, rx: side ? 13 : 15, ry: 6, fill: PO_C.cap, stroke: "#c9ccd2", "stroke-width": 1 }));
-    if (view === "front") body.appendChild(s("ellipse", { cx: cx, cy: 30, rx: 12, ry: 3, fill: "#14171c" }));
-    if (side) body.appendChild(s("path", { d: "M" + (cx + faceDir * 8) + " 28 l" + (faceDir * 11) + " 2 l" + (-faceDir * 11) + " 2 z", fill: "#14171c" }));
-    // paže
-    var arms = PO_ARMS[gesture] || PO_ARMS.down;
-    ["r", "l"].forEach(function (k) {
-      var vec = arms[k];
-      var sh = k === "r" ? [0, 1, 0] : [0, -1, 0];
-      var sx0 = cx + dot(sh, PO_AX[view]) * halfW, sy0 = 62;
-      var shDepth = dot(sh, PO_DEP[view]);
-      var len = 50, ex = dot(vec, PO_AX[view]), ey = -vec[2], dep = dot(vec, PO_DEP[view]);
-      var x1 = sx0 + ex * len, y1 = sy0 + ey * len;
-      var layer = (dep > 0.3 || (Math.abs(dep) <= 0.3 && shDepth >= 0)) ? front : behind;
-      var short = Math.hypot(ex, ey) < 0.35;
-      var g = grp({});
-      if (short) { // paže míří k divákovi / od něj – zkrácení
-        x1 = sx0 + ex * 12; y1 = sy0 + 10;
-        g.appendChild(s("line", { x1: sx0, y1: sy0, x2: x1, y2: y1, stroke: PO_C.sleeve, "stroke-width": 11, "stroke-linecap": "round" }));
-        g.appendChild(s("circle", { cx: x1, cy: y1, r: dep > 0 ? 8.5 : 5.5, fill: PO_C.sleeve }));
-        g.appendChild(s("circle", { cx: x1, cy: y1, r: dep > 0 ? 6 : 4, fill: PO_C.glove, stroke: "#c9ccd2", "stroke-width": .8 }));
-        if (k === "r" && dep > 0) g.appendChild(s("circle", { cx: x1, cy: y1, r: 3, fill: "#fff", stroke: RED, "stroke-width": 2 }));
-      } else {
-        g.appendChild(s("line", { x1: sx0, y1: sy0, x2: x1, y2: y1, stroke: PO_C.sleeve, "stroke-width": 11, "stroke-linecap": "round" }));
-        g.appendChild(s("circle", { cx: x1, cy: y1, r: 5.5, fill: PO_C.glove, stroke: "#c9ccd2", "stroke-width": .8 }));
-        if (k === "r" && gesture === "terc") {
-          g.appendChild(s("line", { x1: x1, y1: y1, x2: x1 + ex * 10, y2: y1 + ey * 10, stroke: "#2a2e35", "stroke-width": 3 }));
-          g.appendChild(stopDisc(x1 + ex * 26, y1 + ey * 26, 16));
-        } else if (k === "r" && gesture !== "down") {
-          var bx = x1 + ex * 26, by = y1 + ey * 26;
-          g.appendChild(s("line", { x1: x1, y1: y1, x2: bx, y2: by, stroke: "#fff", "stroke-width": 4.5, "stroke-linecap": "round" }));
-          g.appendChild(s("line", { x1: x1, y1: y1, x2: bx, y2: by, stroke: "#9aa1ab", "stroke-width": 5.5, "stroke-linecap": "round", opacity: .35 }));
-          g.appendChild(s("line", { x1: x1 + ex * 18, y1: y1 + ey * 18, x2: bx, y2: by, stroke: RED, "stroke-width": 4.5, "stroke-linecap": "round" }));
-        }
-      }
-      layer.appendChild(g);
-    });
-    return root2;
+  // --- Postava policisty je vykreslený model po_<pokyn>_<pohled> (100 jednotek = 1 m, počátek u nohou)
+  var PO_BOX = "0 0 240 270";
+  /** Ulice za policistou: pohled řidiče. */
+  function poStreet(el, night) {
+    L.append(el, [root.Gfx.backdrop({ w: 240, y: 176, h: 176, night: night }), s("rect", { x: 0, y: 172, width: 240, height: 14, class: "g-grass" + (night ? " po-dark" : "") }), s("rect", { x: 0, y: 183, width: 240, height: 3.4, class: "g-verge" + (night ? " po-dark" : "") }),
+      s("rect", { x: 0, y: 186, width: 240, height: 84, class: "g-asphalt" + (night ? " po-dark" : "") }), s("path", { d: "M0 194 H240", style: "stroke:var(--g-line)", "stroke-width": 2.4, class: night ? "po-dark" : null })]);
+  }
+  function drawOfficer(view, gesture) {
+    var out = grp({ class: "po-figure", transform: "translate(120 254) scale(.98)" }, s("ellipse", { cx: 4, cy: 1, rx: 42, ry: 8, fill: "url(#g-soft)" }), root.Gfx.sprite("po_" + gesture + "_" + view));
+    function word(x, y, size) { out.appendChild(s("text", { x: x, y: y, "text-anchor": "middle", "font-size": size, "font-weight": 900, fill: "#1a2850", "font-family": "system-ui, sans-serif", "letter-spacing": ".04em", text: "POLICIE" })); }
+    if (view === "back") word(0, -130, 7.6);
+    if (view === "front") word(8.6, -131.5, 3.2);
+    if (gesture === "terc") out.appendChild(stopDisc(-58, -233, 17));
+    return out;
   }
   function stopDisc(x, y, r) {
-    return grp({ transform: "translate(" + x + " " + y + ")" },
-      s("circle", { r: r, fill: "#fff", stroke: RED, "stroke-width": r * 0.28 }),
-      s("text", { x: 0, y: r * 0.26, "text-anchor": "middle", "font-size": r * 0.62, "font-weight": 900, fill: RED, "font-family": "system-ui, sans-serif", text: "STOP" }));
+    return grp({ transform: "translate(" + x + " " + y + ")" }, s("circle", { cx: 1, cy: 1.4, r: r, fill: "#000", opacity: .25 }),
+      s("circle", { r: r, fill: RED }), s("circle", { r: r * .74, fill: "#fbfbf8" }), s("path", { d: "M" + -r * .7 + " " + -r * .7 + " A" + r + " " + r + " 0 0 1 " + r * .7 + " " + -r * .7 + " A" + r * 1.5 + " " + r * 1.5 + " 0 0 0 " + -r * .7 + " " + -r * .7 + " Z", fill: "#fff", opacity: .25 }),
+      s("text", { x: 0, y: r * .2, "text-anchor": "middle", "font-size": r * .54, "font-weight": 900, fill: RED, "font-family": "system-ui, sans-serif", text: "STOP" }));
   }
-  /** Policista shora (míří nahoru při angle 0) */
+  /** Policista shora (při angle 0 hledí nahoru); světlý kruh ho odliší od vozovky, šipka ukazuje směr pohledu. */
   function officerTop(gesture) {
-    var g = grp({ class: "po-top" });
-    var arm = function (x1, y1, x2, y2) { g.appendChild(s("line", { x1: x1, y1: y1, x2: x2, y2: y2, stroke: PO_C.sleeve, "stroke-width": 5, "stroke-linecap": "round" })); g.appendChild(s("circle", { cx: x2, cy: y2, r: 2.6, fill: "#fff" })); };
-    g.appendChild(s("circle", { r: 26, fill: "#fff", opacity: .55 }));
-    g.appendChild(s("path", { d: "M0 -26 L-9 -17 L9 -17 Z", fill: "#1b2230", opacity: .55 })); // značka směru pohledu
-    if (gesture === "arms") { arm(9, 0, 22, 0); arm(-9, 0, -22, 0); }
-    if (gesture === "fwd") { arm(9, 0, 9, -16); arm(-9, 0, -22, 0); }
-    g.appendChild(s("ellipse", { rx: 12, ry: 6.5, fill: PO_C.vest, stroke: "#8ea30f", "stroke-width": 1 }));
-    g.appendChild(s("circle", { r: 6.2, fill: PO_C.cap, stroke: "#9aa1ab", "stroke-width": 1 }));
-    g.appendChild(s("path", { d: "M-4 -5 Q0 -9 4 -5 Z", fill: "#14171c" }));
-    if (gesture === "raise") { g.appendChild(s("circle", { cx: 10, cy: -1, r: 4, fill: PO_C.sleeve })); g.appendChild(s("circle", { cx: 10, cy: -1, r: 2.4, fill: "#fff" })); }
-    return g;
+    return grp({ class: "po-top" }, s("circle", { r: 31, fill: "#fff", opacity: .34 }), s("circle", { r: 31, fill: "none", stroke: "#fff", "stroke-width": 1.4, opacity: .8 }), s("path", { d: "M0 -38.5 L-7 -29 Q0 -31.6 7 -29 Z", fill: "#fff", stroke: "#1b2230", "stroke-width": 1 }),
+      s("ellipse", { cx: 3, cy: 4, rx: 15, ry: 10, fill: "url(#g-soft)" }), grp({ transform: gesture === "arms" ? "translate(-3 0) scale(.31)" : "scale(.36)" }, root.Gfx.sprite("potop_" + gesture)));
   }
 
   L.widget("police-officer", {
@@ -1052,7 +1028,28 @@
         scene.appendChild(hit);
         carEls[k] = car; badges[k] = b;
       });
-      var figSvg = svgRoot("0 -24 180 238", "Policista z pohledu vybraného řidiče", "po-fig");
+      // rovně / vpravo z jednotlivých směrů
+      var WAYS = { s: ["M202 271 V-40", "M202 271 V244 Q202 202 244 202 H400"], n: ["M158 89 V400", "M158 89 V116 Q158 158 116 158 H-40"], w: ["M89 202 H400", "M89 202 H116 Q158 202 158 244 V400"], e: ["M271 158 H-40", "M271 158 H244 Q202 158 202 116 V-40"] };
+      var run = 0, faceNow = 0, first = true;
+      function swapCar(k, blink) { // nové auto na místě starého: případná rozjetá jízda tím skončí
+        var p = CARS[k], n = G.car({ x: p.x, y: p.y, angle: p.a, color: k === st.from ? G.COLORS.me : G.COLORS.grey, blink: blink });
+        carEls[k].replaceWith(n); carEls[k] = n;
+        return n;
+      }
+      function perform(v) { // policista se otočí; má-li vybraný řidič volno, projede
+        var id = ++run, still = first || reduced(), from = faceNow, d = ((st.face - from + 540) % 360) - 180;
+        first = false; faceNow = st.face;
+        Object.keys(CARS).forEach(function (k) { swapCar(k, k === st.from && v.key === "right" ? "right" : null); });
+        G.tween(offWrap, still || !d ? 0 : 420, function (q) { if (id === run) offWrap.setAttribute("transform", "translate(" + c + " " + c + ") rotate(" + (from + d * q * (2 - q)).toFixed(1) + ")"); });
+        if (still || st.quiz || (v.key !== "go" && v.key !== "right")) return;
+        setTimeout(function () {
+          if (id !== run || !el.isConnected) return;
+          selRing.style.opacity = 0; badges[st.from].style.opacity = 0;
+          G.drive(carEls[st.from], WAYS[st.from][v.key === "right" ? 1 : 0], 2500, { stop: false }).then(function () { setTimeout(function () { if (id === run && el.isConnected) { swapCar(st.from); showMine(); } }, 700); });
+        }, 900);
+      }
+      function showMine() { selRing.style.opacity = ""; Object.keys(badges).forEach(function (k) { badges[k].style.opacity = ""; }); }
+      var figSvg = svgRoot(PO_BOX, "Policista z pohledu vybraného řidiče", "po-fig");
       var figCap = h("p", { class: "po-figcap" });
       var vb = verdictBox();
       var gCtl = chipGroup("Pokyn", PO_GESTURES, st.g, function (v) { st.g = v; endQuiz(); render(); });
@@ -1078,7 +1075,7 @@
       }
 
       function render() {
-        offWrap.setAttribute("transform", "translate(" + c + " " + c + ") rotate(" + st.face + ")");
+        showMine();
         L.clear(offWrap); offWrap.appendChild(officerTop(st.g));
         var hide = st.quiz === "ask";
         Object.keys(CARS).forEach(function (k) {
@@ -1087,15 +1084,15 @@
           b.setAttribute("class", "po-badge " + (hide ? "info" : v.kind));
           b.style.display = hide ? "none" : "";
           b.querySelector("text").textContent = v.key === "right" ? "→" : V_ICON[v.kind];
-          carEls[k].querySelector("rect:nth-child(2)").setAttribute("fill", k === st.from ? G.COLORS.me : G.COLORS.grey);
         });
         var p = CARS[st.from];
         selRing.setAttribute("x", p.x - 20); selRing.setAttribute("y", p.y - 31);
         selRing.setAttribute("transform", p.a % 180 ? "rotate(90 " + p.x + " " + p.y + ")" : "");
         var rel = relOf(st.from, st.face);
-        L.clear(figSvg); figSvg.appendChild(drawOfficer(rel, st.g));
+        L.clear(figSvg); poStreet(figSvg); figSvg.appendChild(drawOfficer(rel, st.g));
         figCap.textContent = "Takto ho vidíte vy: " + { front: "čelem", back: "zády", left: "z boku (jeho levý bok)", right: "z boku (jeho pravý bok)" }[rel];
         var v = poVerdict(st.g, rel);
+        perform(v);
         L.clear(quizBox);
         quizBox.hidden = !st.quiz;
         if (st.quiz) {
@@ -1121,28 +1118,26 @@
 
       // --- Pane B: zastavování vozidel
       function card(title, text, art, vbx) {
-        var sv = svgRoot(vbx || "0 -42 180 256", title);
+        var sv = svgRoot(vbx || PO_BOX, title);
+        poStreet(sv, title === "Za snížené viditelnosti");
         sv.appendChild(art);
         return h("figure", { class: "po-card" }, h("div", { class: "w-stage" }, sv), h("figcaption", null, h("b", { text: title }), h("span", { html: text })));
       }
-      var night = grp({});
-      night.appendChild(s("rect", { x: 0, y: -42, width: 180, height: 256, class: "po-night" }));
-      var dim = drawOfficer("front", "raise"); dim.setAttribute("opacity", .35); night.appendChild(dim);
-      night.appendChild(s("path", { d: "M30 70 A60 60 0 0 1 150 70", class: "po-swing" }));
-      night.appendChild(s("circle", { cx: 52, cy: 28, r: 9, fill: "#ff3b2f", opacity: .35 }));
-      night.appendChild(s("circle", { cx: 52, cy: 28, r: 5, fill: "#ff5b4f" }));
-      var carRear = grp({},
-        s("rect", { x: 20, y: 70, width: 140, height: 90, rx: 18, fill: "#f2f4f7", stroke: "#9aa1ab", "stroke-width": 1.5 }),
-        s("rect", { x: 30, y: 54, width: 120, height: 42, rx: 12, fill: "#f2f4f7", stroke: "#9aa1ab", "stroke-width": 1.5 }),
-        s("rect", { x: 38, y: 60, width: 104, height: 30, rx: 6, fill: "#1b2230" }),
-        s("text", { x: 90, y: 82, "text-anchor": "middle", "font-size": 18, "font-weight": 900, fill: "#ff3b2f", "font-family": "system-ui, sans-serif", text: "STOP" }),
-        s("rect", { x: 50, y: 44, width: 80, height: 10, rx: 4, fill: "#1f5fbf" }),
-        s("rect", { x: 20, y: 112, width: 140, height: 12, fill: "#1f5fbf" }),
-        s("rect", { x: 26, y: 130, width: 22, height: 10, rx: 3, fill: "#c7362c" }), s("rect", { x: 132, y: 130, width: 22, height: 10, rx: 3, fill: "#c7362c" }),
-        s("text", { x: 90, y: 152, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#1f5fbf", "font-family": "system-ui, sans-serif", text: "POLICIE" }),
-        s("rect", { x: 26, y: 160, width: 24, height: 14, rx: 3, fill: "#2a2e35" }), s("rect", { x: 130, y: 160, width: 24, height: 14, rx: 3, fill: "#2a2e35" }),
-        s("line", { x1: 154, y1: 80, x2: 172, y2: 46, stroke: PO_C.sleeve, "stroke-width": 8, "stroke-linecap": "round" }),
-        s("path", { d: "M174 26 v-14 m-5 5 l5 -5 l5 5 M174 58 v14 m-5 -5 l5 5 l5 -5", stroke: "var(--ink)", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }));
+      var dim = drawOfficer("front", "raise");
+      dim.classList.add("is-dim");
+      var swing = grp({ class: "po-swing" }, grp({ transform: "translate(0 -92)" }, G.glow(0, 0, 34, "red"), s("circle", { r: 6.4, fill: "#ff4b3c" }), s("circle", { r: 3, fill: "#ffd9d2" })));
+      var night = grp(null, dim, s("path", { d: "M28 122 A92 92 0 0 1 212 122", class: "po-arc" }), grp({ transform: "translate(120 122)" }, swing));
+      var sleeve = { stroke: "#1f2c50", "stroke-width": 13, "stroke-linecap": "round" };
+      var carRear = grp({ transform: "translate(106 246) scale(.9)" }, s("ellipse", { cy: 6, rx: 128, ry: 12, fill: "url(#g-soft)" }),
+        grp({ transform: "translate(100 -108)" }, grp({ class: "po-wave" }, s("line", Object.assign({ x1: 0, y1: 0, x2: 30, y2: -2 }, sleeve)), s("line", { x1: 32, y1: -2, x2: 42, y2: -2, stroke: "#f7f7f4", "stroke-width": 10, "stroke-linecap": "round" }))),
+        G.sprite("carRear", "#dfe4ea"),
+        s("path", { d: "M-88 -66 H88 L90 -52 H-90 Z", fill: "#1f5fbf" }), s("path", { d: "M-90 -52 H90 L90.5 -48 H-90.5 Z", fill: "#e5e11f" }), // pruhy policejního polepu
+        s("text", { x: 0, y: -55, "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: "#fff", "font-family": "system-ui, sans-serif", "letter-spacing": ".1em", text: "POLICIE" }),
+        s("rect", { x: -33, y: -81.8, width: 66, height: 13.4, rx: 1.2, fill: "#f7f8f6" }), s("rect", { x: -33, y: -81.8, width: 7, height: 13.4, rx: 1.2, fill: "#1f4fae" }), s("text", { x: 4, y: -71.2, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#15181d", "font-family": "system-ui, sans-serif", text: "7P2 0158" }),
+        s("rect", { x: -50, y: -170, width: 100, height: 10, rx: 4, fill: "#12305f" }), s("rect", { x: -12, y: -170, width: 24, height: 10, fill: "#c9d2de" }),
+        grp({ class: "g-beacon" }, grp({ class: "g-beacon-l" }, G.glow(-32, -165, 34, "blue"), s("rect", { x: -47, y: -168, width: 32, height: 6, rx: 2, fill: "#cfe4ff" })), grp({ class: "g-beacon-r" }, G.glow(32, -165, 34, "blue"), s("rect", { x: 15, y: -168, width: 32, height: 6, rx: 2, fill: "#cfe4ff" }))),
+        s("rect", { x: -40, y: -139, width: 80, height: 22, rx: 3, fill: "#0b0c0f", stroke: "#2d333c", "stroke-width": 1 }),
+        s("text", { x: 0, y: -121.6, "text-anchor": "middle", "font-size": 19, "font-weight": 900, fill: "#ff3b2c", "font-family": "system-ui, sans-serif", "letter-spacing": ".12em", class: "po-led", text: "STOP" }));
       var paneB = h("div", { hidden: true },
         h("div", { class: "po-cards" },
           card("Vztyčená paže", "Policista u silnice zvedne paži – znamení k zastavení.", drawOfficer("front", "raise")),
@@ -1222,7 +1217,10 @@
       rc(0, 0, 900, 372, "g-grass");
       rc(0, 18, 900, 30, "g-walk"); rc(0, 208, 900, 30, "g-walk");
       rc(545, 208, 130, 164, "g-walk");
-      rc(0, 48, 900, 160, "g-asphalt"); rc(560, 200, 100, 172, "g-asphalt");
+      rc(557.5, 206, 105, 166, "g-curb");
+      sv.appendChild(G.road({ x: 0, y: 48, w: 900, h: 160 })); rc(560, 200, 100, 172, "g-asphalt");
+      [[-20, 262, 190, 104, 0], [708, 262, 168, 104, 1]].forEach(function (q) { sv.appendChild(G.house({ x: q[0], y: q[1], w: q[2], h: q[3], flat: !!q[4] })); });
+      [[206, 270, 19, 0], [236, 338, 24, 1], [300, 276, 16, 2], [356, 330, 26, 0], [424, 274, 18, 1], [486, 334, 22, 2], [516, 268, 13, 0], [690, 340, 15, 1], [888, 258, 14, 0], [70, 8, 13, 1], [186, 6, 11, 0], [318, 8, 12, 2], [470, 6, 13, 0], [606, 8, 11, 1], [700, 6, 12, 0], [846, 8, 13, 2]].forEach(function (t) { sv.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
       var WF = "fill:var(--g-line)";
       // 1 V2a
       ln(6, 128, 250, 128, { dash: "24 36" }); ln(662, 128, 736, 128, { dash: "24 30" });
@@ -1274,7 +1272,7 @@
       sv.appendChild(G.car({ x: 330, y: 96, angle: -90, color: G.COLORS.green }));
       sv.appendChild(G.car({ x: 360, y: 160, angle: 90, color: G.COLORS.me }));
       sv.appendChild(G.car({ x: 635, y: 280, angle: 0, color: G.COLORS.grey }));
-      sv.appendChild(G.pedestrian({ x: 760, y: 226, scale: 1.8 }));
+      sv.appendChild(G.pedestrian({ x: 760, y: 214, scale: 1.2, stand: true }));
       // hotspoty + halo
       var halo = s("rect", { class: "rm-halo", rx: 10 });
       var spots = grp({}), spotEls = {};

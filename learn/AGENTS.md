@@ -9,7 +9,9 @@ Výklad pravidel + vlastní interaktivní vizualizace, provázané s otázkami t
 |---|---|
 | `learn/taxonomy.js` | **Smlouva:** seznam témat (id, okruh, název). Id neměňte. |
 | `learn/core.js` | `window.Learn`: registry `topic()`, `widget()`, `sign()`; vykreslení bloků; `Learn.h` (DOM) a `Learn.s` (SVG) |
-| `learn/gfx.js` | `window.Gfx`: sdílená grafika shora – `car`, `truck`, `bus`, `tram`, `bike`, `moto`, `pedestrian`, `crossroad`, `route`, `animateAlong`, `COLORS` |
+| `learn/gfx.js` | `window.Gfx`: sdílená grafika (viz „Vlastní grafika“) – vozidla, lidé, okolí, silnice, pozadí a pohyb |
+| `learn/sprites.js` | **generováno** (`tools/render/pack.py`): vykreslené obrázky vozidel, lidí, stromů a povrchů jako AVIF v data URI. Ručně neupravujte. |
+| `learn/signs-symbols.js` | **generováno** (`tools/signs/trace.py`): symboly značek podle přílohy vyhlášky 294/2015 Sb. jako SVG cesty |
 | `learn/learn.css` | jádro stylů, tokeny `--g-*`, společné třídy widgetů (`.w-row`, `.w-slider`, `.w-chip`, `.w-result`, `.w-stage`, `.w-note`) |
 | `learn/gallery.html` | vývojová galerie: `?w=widget`, `?topic=id`, `?scope=rules`, `?signs=1`, `?gfx=1` |
 | `tests/learn.test.js` | `node tests/learn.test.js` – kontrola, že vše do sebe zapadá |
@@ -19,7 +21,7 @@ Výklad pravidel + vlastní interaktivní vizualizace, provázané s otázkami t
 
 **Nasazení (`tools/build_dist.py`):** v `dist/` se z `learn/` načítají hned jen `taxonomy.js`, `core.js` a `tags.js`; vše ostatní (gfx, značky, rightofway, widgets/*, content/*) přijde jako samostatný soubor až při otevření Učení. Mimo obrazovky Učení proto na tyto soubory nespoléhejte. Nové soubory v `learn/` přidané do `index.html` build zařadí mezi odložené automaticky.
 
-Pořadí skriptů je v `index.html` a `learn/gallery.html` (taxonomy → core → gfx → signs-lib → signs-data → rightofway → tags → widgets/* → content/* → app). **Soubory nepřidávejte do index.html** – použijte svoje přidělené soubory.
+Pořadí skriptů je v `index.html` a `learn/gallery.html` (taxonomy → core → sprites → gfx → signs-symbols → signs-lib → signs-data → rightofway → tags → widgets/* → content/* → app). **Soubory nepřidávejte do index.html** – použijte svoje přidělené soubory.
 
 ## Vlastnictví souborů (každý agent píše JEN do svých)
 
@@ -83,7 +85,7 @@ Learn.widget("stopping-distance", {
 
 - Jména widgetů: kebab-case, unikátní. CSS třídy prefixujte svým jménem (`.sd-…`, `.ix-…`), ať se styly nebijí.
 - **Při načtení souboru nesahejte na DOM** (test běží v Node bez DOM). Vše až v `mount`.
-- Žádné externí knihovny, fonty, obrázky z internetu. Vše vlastní SVG/CSS/JS. Obrázky z `media/` (otázky) smíte použít přes `ctx.media`.
+- Žádné externí knihovny, fonty, obrázky z internetu. Vše vlastní SVG/CSS/JS nebo vlastní rendery zabalené v `learn/sprites.js` (stránka smí načítat jen `self` a `data:`). Obrázky z `media/` (otázky) smíte použít přes `ctx.media`.
 - Styl kódu jako zbytek projektu: `var`, `function`, bez build kroku (moderní API prohlížeče jsou OK).
 - **Barvy přes tokeny** (`var(--ink)`, `--muted`, `--line`, `--surface`, `--surface-2`, `--accent`, `--good`, `--bad`, `--warn`, `--g-asphalt`, `--g-grass`, …) aby fungoval tmavý režim. V SVG použijte třídy nebo `style="fill:var(--…)"`. Pevné barvy jen pro věci, které mají barvu ze zákona (značky, semafory, vozidla).
 - **Přístupnost:** ovládání klávesnicí (tlačítka = `<button>`), `aria-label` u SVG (`role="img"`), `aria-live` u výsledků, dostatečný kontrast, `prefers-reduced-motion` u animací.
@@ -91,7 +93,34 @@ Learn.widget("stopping-distance", {
 - Interaktivita má učit: uživatel něco nastaví/zvolí a vidí důsledek, nebo si ověří odpověď (kvíz se zpětnou vazbou).
 
 ## Vlastní grafika
-Kreslete vlastní SVG (pohled shora přes `Gfx`, vlastní piktogramy). Konzistentní styl: zaoblené tvary, čisté plochy, jemný stín, tloušťky čar 2–3 jednotky. Značky musí odpovídat skutečným českým značkám (tvar, barvy, symbol), aby je šlo v testu poznat – ale kreslíme je sami.
+Vozidla, lidé, stromy a povrchy jsou vlastní 3D rendery (`learn/sprites.js`), scény kolem nich SVG. Nekreslete znovu vozidla a postavy ze základních tvarů – vezměte je z `Gfx`:
+
+| Co | Funkce |
+|---|---|
+| Shora (1 jednotka = 10 cm, vozidlo míří nahoru) | `car`, `truck`, `bus`, `tram`, `bike`, `moto`, `pedestrian`, `dog`, `ball`, `tree`, `house` – volby `x, y, angle, scale, color, blink, lights, beacon, label` |
+| Z boku / zepředu (100 jednotek = 1 m, počátek = zem pod středem) | `sideVehicle(druh, {x, y, scale, color, flip})`, `sideExtent(druh)` (obrys v ose x), `treeSide` |
+| Ostatní obrázky | `sprite(jméno, barva)`; řada snímků `frames(jméno, barva, první)` → `.frame(i)`; plynulé prolínání snímků ukazuje `sequence` ve `widgets/misc.js` |
+| Prostředí | `road({x, y, w, h, lanes, edge})`, `track` (koleje), `crossroad`, `backdrop({x, w, y, h, night, trees})` (obloha a krajina), `route`, `postSign` |
+| Světla | `glow(x, y, r, "red"/"amber"/"green"/"white")`; sdílené přechody `url(#g-lens-red)`, `…-off`, `#g-housing`, `#g-metal`, `#g-soft` (měkký stín) – nejdřív `ensureTextures()` |
+| Pohyb | `drive(el, cesta, ms, {stop, from, scale, onframe})` – rozjezd, brzdění, natáčení obou náprav, brzdová světla; `walk` (chůze v kroku), `tween`, `pose` |
+
+- `drive`, `walk` a `tween` samy skončí, když prvek zmizí z DOM, a při `prefers-reduced-motion` skočí rovnou na konec. Rychlosti a brzdění nechte na `drive`, ať se vozidla nerozjíždějí skokem.
+- Lidé (`Gfx.pedestrian`) se kreslí **vzpřímeně**, ne shora: `angle` jen vybírá pohled (0 zády, 90 vpravo, 180 čelem, −90 vlevo), bod x, y je pas. Měřítko volte tak, aby postava měla na mobilu (380 px) aspoň 20 px na výšku. Dítě `child`, hůl `cane`, reflexní prvky `reflective`, stojící `stand`, vzhled `look: 0–4`.
+- **Rozměry vozidel shora neměňte** (auto 20×42, nákladní 25×80, autobus 25×110, tramvaj 24×150, kolo 8×20, motocykl 9×24), závisí na nich jízdní pruhy a kolony.
+- V tmavém režimu se scéna ztlumí proměnnou `--g-lit`; vlastní světlé plochy uvnitř scény dostanou třídu `g-dimmable`.
+- Přechod (`fill="url(#…)"`) nedávejte na tah vodorovné či svislé čáry – má nulový obrys a prohlížeč ho nevykreslí.
+
+### Rendery (`tools/render/`)
+Tvary jsou popsané funkcemi vzdálenosti v Pythonu, vykreslí je Blender (Cycles, stačí CPU; vyzkoušeno s 5.2 LTS) a zabalí `pack.py`:
+
+```sh
+blender -b -P tools/render/render.py -- /tmp/r all          # nebo jména úloh: car_top,po_stop …; RENDER_FAST=1 = rychlý náhled
+python3 tools/render/pack.py /tmp/r                         # → learn/sprites.js (pillow s AVIF, numpy)
+```
+Lak se kreslí jako cesta `p` pod průhledným obrázkem, takže jeden obrázek stačí pro všechny barvy (`paint(el, barva)`).
+
+### Značky
+Značky musí odpovídat skutečným českým značkám (tvar, barvy, symbol, orientace), aby je šlo v testu poznat. Symboly bereme z přílohy vyhlášky (úřední dílo, § 3 autorského zákona): `SignLib.real("cow")` nakreslí symbol přesně tam, kde na značce je, `SignLib.sym(id, barva, k)` ho vystředí do rámečku 0–100. Nápisy a čísla kreslí `SignLib.text` tahy ve stylu písma značek (bez závislosti na fontech). Nový symbol přidejte do `tools/signs/symbols.json` a spusťte `python3 tools/signs/trace.py`. Než značku upravíte, porovnejte ji s obrázky v `media/`.
 
 ## Ověření před odevzdáním
 1. `node tests/learn.test.js` – bez CHYB (varování o cizích tématech ignorujte).

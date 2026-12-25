@@ -15,14 +15,10 @@
 .lb-h .mi-grp { vertical-align: .2em; }
 .mi-grid { stroke: var(--line-strong); stroke-width: 1; }
 .mi-arrow { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.mi-arrow-bold { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .mi-thin { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .mi-ok-fill { fill: var(--good); }
 .mi-bad-fill { fill: var(--bad); }
-.mi-panel { fill: var(--surface-2); stroke: var(--line); }
-.mi-floor { fill: var(--g-walk); }
 .mi-ground { stroke: var(--line-strong); stroke-width: 1.5; }
-.mi-wheel { stroke: var(--surface); stroke-width: 1; }
 .mi-bar-bg { fill: var(--line); }
 .mi-bar-a { fill: var(--accent); }
 .mi-bar-b { fill: var(--warn); }
@@ -46,14 +42,22 @@
 .mi-lead { stroke: #3a2a20; stroke-width: .8; opacity: .7; }
 .mi-t-ink { fill: #1b2230; paint-order: stroke; stroke: rgba(255,255,255,.8); stroke-width: 2.6px; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .mi-airflow { animation: none; } }
-.mi-air-ok { stroke: #6fb3e8; }
-.mi-air-bad { stroke: #6fb3e8; stroke-dasharray: 2 10; opacity: .7; }
 .mi-wave { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; animation: mi-wave 1.4s ease-in-out infinite; }
 @keyframes mi-wave { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 .mi-blink { animation: mi-blink .9s steps(1) infinite; }
 @keyframes mi-blink { 50% { opacity: .15; } }
-.mi-phone { fill: var(--ink); }
-.mi-phone-screen { fill: var(--surface); }
+.mi-lab { paint-order: stroke; stroke: var(--surface); stroke-width: 3.4px; stroke-linejoin: round; }
+.mi-fa-card-bg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; opacity: .94; }
+.mi-arrow-hi { stroke-width: 3.2; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.mi-ring circle { fill: none; transform-box: fill-box; transform-origin: center; }
+.mi-ring-b { stroke: rgba(0, 0, 0, .45); stroke-width: 5; }
+.mi-ring-a { stroke: #ffc61a; stroke-width: 3; }
+.mi-ring { animation: mi-ring 1.6s ease-in-out infinite; }
+@keyframes mi-ring { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.mi-flame { filter: blur(.7px); transform-origin: 0 0; animation: mi-flame .52s ease-in-out infinite alternate; }
+@keyframes mi-flame { 0% { transform: scale(1, .92) skewX(-3deg); } 45% { transform: scale(.94, 1.06) skewX(2deg); } 100% { transform: scale(1.03, 1) skewX(4deg); } }
+.mi-smoke circle { animation: mi-smoke 3.3s linear infinite; }
+@keyframes mi-smoke { 0% { transform: translate(0, 16px); opacity: .2; } 30% { opacity: 1; } 100% { transform: translate(14px, -26px); opacity: 0; } }
 .mi-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2em; padding: 3px 9px; border-radius: var(--radius-xs); font-weight: 800; font-size: .86rem; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
 .mi-badge.soft { background: var(--accent-soft); color: var(--accent); }
 .mi-badge.big { font-size: 1.35rem; padding: 8px 14px; border-radius: var(--radius-sm); min-width: 2.6em; }
@@ -140,13 +144,10 @@ button.mi-lg-card:hover { border-color: var(--line-strong); }
 /* ---------- tyre-tread ---------- */
 .mi-tt-cond { margin: 8px 0 12px; }
 .mi-tt-stage { margin-bottom: 12px; background: var(--surface-2); }
-.mi-tt-stage svg path { stroke: var(--line); stroke-width: 1; }
 .mi-tt-min-bg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
 .mi-tt-twi { fill: #e6e9ee; }
 .mi-minline { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 7 5; }
-.mi-gauge-body { fill: var(--muted); }
-.mi-gauge-pin { fill: var(--muted); }
-.mi-gauge-lcd { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.mi-tt-lcd { font-variant-numeric: tabular-nums; }
 
 /* ---------- first-aid-flow ---------- */
 .mi-fa-crumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 12px; }
@@ -166,6 +167,8 @@ button.mi-lg-card:hover { border-color: var(--line-strong); }
 /* ---------- cpr-trainer ---------- */
 .mi-cpr-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: stretch; }
 .mi-cpr-stage { display: flex; align-items: center; background: var(--surface-2); }
+.mi-cpr-stage { overflow: hidden; }
+.mi-cpr-scene { overflow: visible; }
 .mi-cpr-panel { display: flex; flex-direction: column; gap: 10px; }
 .mi-cpr-big { font-size: 1.1rem; color: var(--muted); }
 .mi-cpr-big b { font-size: 2.6rem; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1; }
@@ -187,26 +190,22 @@ button.mi-lg-card:hover { border-color: var(--line-strong); }
 .mi-cpr-pulse { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .mi-cpr-pulse.on { animation: mi-pulse .45s ease-out; }
 @keyframes mi-pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.4); } }
-.mi-cpr-body, .mi-push { transition: transform .08s ease-out; }
-.mi-cpr.beat .mi-cpr-body { transform: translateY(5px); }
-.mi-cpr-chest { fill: var(--accent); opacity: 0; transition: opacity .08s; }
-.mi-cpr.beat .mi-cpr-chest { opacity: .45; }
+.mi-cpr-give { opacity: 0; }
+.mi-cpr.is-breath .mi-cpr-give { opacity: 1; }
+.mi-cpr.is-breath .mi-cpr-press { opacity: 0; }
+.mi-cpr-depth { stroke: var(--ink); fill: var(--ink); stroke-width: 1.6; stroke-linejoin: round; transform: translateY(4px); transition: transform .1s ease-out; }
+.mi-cpr.beat .mi-cpr-depth { transform: translateY(56px); }
 .mi-cpr.beat .mi-cpr-tap { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* ---------- recovery-position ---------- */
 .mi-rp-grid { display: grid; grid-template-columns: minmax(220px, 1fr) 1fr; gap: 16px; align-items: center; }
 .mi-rp-stage { background: var(--surface-2); }
-.mi-rp-svg { max-height: 380px; }
-.mi-rp-mat { fill: var(--g-grass); opacity: .55; }
-.mi-rp-leg { stroke: #5b6372; }
-.mi-rp-arm { stroke: #3b609e; }
-.mi-rp-torso { fill: #4f7cc4; stroke: #4f7cc4; }
-.mi-rp-leg.hi, .mi-rp-arm.hi { stroke: var(--rp-hi, #e8742a); }
-.mi-rp-torso.hi { fill: #5d8bd6; stroke: #5d8bd6; }
-.mi-rp-headhi { stroke: #e8742a; stroke-width: 3; }
-.mi-rp-rescuer { fill: #e8742a; opacity: .85; stroke: #b9581a; stroke-width: 1.5; }
-.mi-rp-rarm { stroke: #e8742a; stroke-width: 9; stroke-linecap: round; fill: none; opacity: .85; }
-.mi-rp-rhand { fill: #f1c6a1; stroke: #b9581a; stroke-width: 2; }
+.mi-rp-svg { max-height: 420px; }
+.mi-rp-marks .mi-ring-a { stroke-width: 2; } .mi-rp-marks .mi-ring-b { stroke-width: 3.6; }
+.mi-rp-arrow, .mi-rp-arrow-b { fill: none; stroke-linecap: round; stroke-dasharray: 5 5; }
+.mi-rp-arrow { stroke: #ffc61a; animation: mi-flow10 .8s linear infinite; } .mi-rp-arrow-b { stroke: rgba(0, 0, 0, .4); animation: mi-flow10 .8s linear infinite; }
+.mi-rp-tip { fill: #ffc61a; stroke: rgba(0, 0, 0, .5); stroke-width: 1; }
+@keyframes mi-flow10 { to { stroke-dashoffset: -10; } }
 .mi-rp-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .mi-rp-dot { width: 40px; height: 40px; border-radius: 50%; font: inherit; font-weight: 800; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
 .mi-rp-dot.done { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
@@ -229,10 +228,8 @@ button.mi-lg-card:hover { border-color: var(--line-strong); }
   .mi-rp-info p { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mi-wave, .mi-blink { animation: none; }
+  .mi-wave, .mi-blink, .mi-ring, .mi-flame, .mi-smoke circle, .mi-rp-arrow, .mi-rp-arrow-b { animation: none; }
   .mi-cpr-pulse.on { animation: none; opacity: .9; }
-  .mi-cpr-body, .mi-push { transition: none; }
-  .mi-cpr.beat .mi-cpr-body { transform: none; }
-  .mi-cpr.beat .mi-cpr-chest { opacity: .7; }
+  .mi-cpr-depth { transition: none; }
   .mi-needle { transition: none; }
 }

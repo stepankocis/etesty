@@ -3,7 +3,7 @@
   --ra-tree: #8fbf72;
   --ra-bld: #ece8df;
   --ra-bld-line: #d6d1c5;
-  --ra-water: #9cc7e6;
+  --ra-water: #5f9cbe;
   --ra-hl: rgba(37, 80, 184, .38);
 }
 :root[data-theme="dark"] {
@@ -22,20 +22,21 @@
 .w-result .ra-why { color: var(--ink); }
 .ra-sub { margin: 22px 0 8px; font-size: 1rem; }
 .ra-svg-label { font: 700 11px var(--font); fill: var(--g-ink); }
-.ra-svg-small { font: 600 10px var(--font); fill: var(--muted); }
-.ra-on-road { fill: var(--g-line); }
+.ra-svg-small { font: 700 10.5px var(--font); fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .6); stroke-width: 2.6px; stroke-linejoin: round; }
 .ra-zebra { fill: var(--g-line); }
 .ra-rail { stroke: var(--g-rail); stroke-width: 2.4; }
 .ra-railing { stroke: var(--g-ink); stroke-width: 2.4; stroke-linecap: round; opacity: .55; }
 .ra-edge { stroke-width: 1.4; opacity: .8; }
 .ra-thin { stroke-width: 1.4; }
-.ra-tree { fill: var(--ra-tree); }
-.ra-bld { fill: var(--ra-bld); stroke: var(--ra-bld-line); stroke-width: 1.5; }
-.ra-garage { fill: var(--surface-2); stroke: var(--ra-bld-line); stroke-width: 1.5; }
+.ra-garage-door { fill: none; stroke: #dfe3e8; stroke-width: 1.6; filter: brightness(var(--g-lit)); }
 .ra-drive { fill: var(--g-walk); filter: brightness(.94); }
-.ra-verge { fill: var(--ra-tree); opacity: .8; }
+.ra-verge { fill: #8b8a7c; }
+[data-theme="dark"] .ra-verge { fill: #3c4038; }
 .ra-water { fill: var(--ra-water); }
-.ra-road-stroke { fill: none; stroke: var(--g-asphalt); stroke-width: 80; }
+.ra-bank { fill: #8a7a58; opacity: .8; filter: brightness(var(--g-lit)); }
+.ra-ripple { fill: none; stroke: #fff; stroke-width: 1; opacity: .45; stroke-linecap: round; }
+[data-theme="dark"] .ra-ripple { opacity: .16; }
+.ra-road-stroke { fill: none; stroke: url(#g-tx-asphalt) var(--g-asphalt); stroke-width: 80; }
 .ra-road-b { stroke-width: 35; }
 .ra-arrow { fill: none; stroke: var(--g-line); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .ra-zone { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 4 3; }
@@ -85,16 +86,10 @@
 @keyframes ra-flip-back { from { transform: perspective(600px) rotateY(70deg); opacity: .2; } to { transform: none; opacity: 1; } }
 .ra-ill-hl { fill: var(--ra-hl); }
 .ra-ill-x { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
-.ra-ill-obj { fill: var(--surface-2); stroke: var(--g-ink); stroke-width: 2; }
 .ra-ill-stroke { fill: none; stroke: var(--g-ink); stroke-width: 2; stroke-linecap: round; }
 .ra-ill-txt { font: 800 11px var(--font); fill: var(--g-ink); }
-.ra-ill-wheel circle, .ra-ill-wheel line { fill: none; stroke: var(--g-ink); stroke-width: 4; stroke-linecap: round; }
-.ra-ill-horse { fill: #9a6b3f; }
-.ra-ill-dog { fill: #a07a52; }
-.ra-ill-doc { fill: var(--surface-2); stroke: var(--g-ink); stroke-width: 2; }
-.ra-ill-docline { fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; }
-.ra-ill-clock { fill: var(--surface); stroke: var(--g-ink); stroke-width: 2; }
-.ra-ill-clockhand { fill: none; stroke: var(--g-ink); stroke-width: 2; stroke-linecap: round; }
+.ra-ill-leash { fill: none; stroke: #d43a2f; stroke-width: 1.4; stroke-linecap: round; }
+.ra-ill-doct { font: 700 4.8px var(--font); letter-spacing: .25px; }
 .ra-ill-burst { fill: #ffb300; stroke: #b3261e; stroke-width: 1.2; }
 .ra-quiz-head { display: flex; gap: 8px; flex-wrap: wrap; }
 .ra-quiz-q { font-size: 1.02rem; margin: 12px 0; }
@@ -109,14 +104,14 @@
 .ra-sl-gauge { flex: 1 1 auto; min-width: 0; }
 .ra-sl-disc { flex: 0 0 84px; }
 .ra-disc { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); }
-.ra-g-track { fill: none; stroke: var(--line); stroke-width: 12; stroke-linecap: round; }
-.ra-g-fill { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; }
-.ra-g-tick { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-.ra-g-num { font: 650 12px var(--font); fill: var(--muted); }
-.ra-g-needle path { fill: var(--bad); }
-.ra-g-needle circle { fill: var(--ink); }
-.ra-g-val { font: 800 34px var(--font); fill: var(--ink); font-variant-numeric: tabular-nums; }
-.ra-g-unit { font: 650 12px var(--font); fill: var(--muted); }
+.ra-g-track { fill: none; stroke: #39404b; stroke-width: 7; }
+.ra-g-fill { fill: none; stroke: #4d8dff; stroke-width: 7; filter: drop-shadow(0 0 3px rgba(77, 141, 255, .9)); }
+.ra-g-tick { stroke: #b9c0ca; stroke-width: 1.3; }
+.ra-g-tick.big { stroke: #fff; stroke-width: 2.4; }
+.ra-g-num { font: 650 14px var(--font); fill: #f2f4f7; }
+.ra-g-needle { filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .6)); }
+.ra-g-val { font: 800 34px var(--font); fill: #fff; font-variant-numeric: tabular-nums; }
+.ra-g-unit { font: 650 12px var(--font); fill: #aeb6c2; }
 .ra-sl-why { margin: 0; font-weight: 650; }
 .ra-sl-notes { margin: 8px 0 0; padding-left: 1.2em; font-size: .88rem; color: var(--muted); }
 .ra-sl-notes li { margin: 3px 0; }
