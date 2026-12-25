@@ -28,7 +28,7 @@ If a file is missing, the question shows a neat placeholder with the file name (
 
 ## Deployment
 
-The folder above is the development version: it opens from disk and loads 35 separate files. For a web server, build the optimized version:
+The folder above is the development version: it opens from disk and loads about 40 separate files. For a web server, build the optimized version:
 
 ```sh
 python3 tools/build_dist.py            # writes dist/
@@ -37,7 +37,9 @@ python3 tools/build_dist.py --precompress   # also writes .gz/.br next to text f
 
 Then upload the **contents** of `dist/` (about 340 MB, mostly `media/`). The build doesn't change any source file. It needs Python 3 and, optionally, `ffprobe` (image sizes) and `esbuild` or `npx` (minification). Without them it still works, just with less optimization. What the build does:
 
-- **5 requests instead of 35** on the first visit. That's about 130 kB with brotli or 185 kB with gzip, down from about 1.5 MB with gzip for the development version. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) the home screen is usable after 1.5 s instead of 3.5 s. Styles go into one file. Scripts become `data` (the questions) and `app`. Both are `defer` in `<head>`, so they download while the page is parsed.
+- **A small first load.** The text and buttons of the homepage need 6 files: the page, styles, `data` (the questions), `app` and two fonts. That's about 255 kB with brotli or 310 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) they show after about 2 s. Both scripts are `defer` in `<head>`, so they download while the page is parsed.
+- The **3D scene** of the homepage goes in a separate `scene` file (about 235 kB with brotli). It loads after the text is on screen, about 5 s into the visit on the same slow connection. Other screens don't load it.
+- **Fonts and the homepage pictures** are copied into `assets/` with a hash in their names, and the paths in the styles are rewritten to match.
 - The **Učení** widgets and text go in a separate `learn` file (about 1.1 MB compressed, 0.85 MB of it rendered pictures). It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
 - The questions are stored as UTF-8 instead of `\uXXXX` escapes (−20 % raw). Images get `width` and `height`, so the page doesn't jump while they load.
 - Only media the questions actually reference are copied (as hardlinks when possible).
@@ -73,10 +75,12 @@ location /media/       { add_header Cache-Control "public, max-age=2592000"; }
 
 Hosting limits: the largest file is 11 MB, and there are about 500 files. That fits Netlify, Cloudflare Pages (25 MB per file limit) and GitHub Pages. GitHub Pages ignores `_headers`, but it compresses files and sets a short cache on its own.
 
-Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+.
+Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+. The 3D scene needs WebGL 2. Without it the homepage shows a still picture and the same text.
 
 ## Features
 
+- **Úvodní stránka:** scrolling drives a driving-school car through the town of Nanečisto, in six chapters: the start, what the exam looks like, a real sign question, who goes first at a junction, stopping distance at 30, 50 and 70 km/h, and the end of the town, where the car loses its L. The scene is drawn live in WebGL and follows the light and dark theme (morning fog, blue hour). With reduced motion turned on in the system, each chapter is a still shot.
+- **Testy** (`#/testy`): licence group, exam, mistakes and practice by section on one screen.
 - **Skupina oprávnění** A, B, BE, C, CE, D or DE. The site remembers your choice and filters the questions by it.
 - **Procvičování:** by section or across all sections, in random order or in order, with instant feedback.
 - **Zkouška nanečisto:** 25 questions, 30 minutes, 50 points, pass at 43 or more. Questions are drawn per section the same way as the real test. You get no feedback during the test, and it submits automatically when time runs out. Afterwards you see a full review.
@@ -84,7 +88,7 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 - **Úspěšnost podle okruhů**, plus a button to reset the statistics. Statistics live in `localStorage` in your browser only.
 - **Hledání** in questions and answers. Diacritics don't matter.
 - **Učení:** 59 topics across the seven test sections. Each has a short explanation, the relevant § of the law, custom interactive diagrams (right-of-way trainer, stopping distance, lights, signs, first aid…), sample questions and a "Procvičit téma" button. The overview puts your weakest topics first. In practice and in the exam review, every question has a "Proč? → téma" link.
-- **Real addresses:** every screen has its own address (`#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
+- **Real addresses:** every screen has its own address (`#/testy`, `#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
 - **Klávesnice:** `1`–`3` picks an answer, `Enter` or `→` goes to the next question, `←` goes back.
 - Answers are **reshuffled** with a Fisher–Yates shuffle every time a question is shown. During one exam the order stays fixed, and it changes again on restart and in the review. Correctness is always checked by `answerId`.
 
@@ -103,6 +107,11 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 | `index.html`, `style.css` | page and styles (automatic light and dark mode) |
 | `logic.js` | logic without the DOM: shuffle, exam building, scoring, search, statistics |
 | `app.js` | user interface |
+| `home/home.js`, `home/home.css` | homepage: chapters, texts, camera path (`CAM`) and what happens at each point of the scroll (`worldAt`) |
+| `home/scene.js` | the 3D engine (WebGL 2, no library): wet road with reflections, headlights, signs, fog |
+| `home/car-data.js`, `home/world-data.js` | generated: car model, and signs and trees for the scene |
+| `home/poster-*.avif` | still pictures for browsers without WebGL 2 |
+| `fonts/` | Special Gothic (three widths, subset for Czech), SIL Open Font License, see `fonts/OFL.txt` |
 | `build_data.py` | `questions.json` → `data.js` |
 | `data.js` | generated data |
 | `media_map.json` | original media names → optimized file names (applied by `build_data.py`) |
@@ -113,6 +122,8 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 | `tests/selftest.js` | logic test (Node) |
 | `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared graphics and motion), `sprites.js` (generated: rendered vehicles, people, trees and surfaces), `signs-symbols.js` (generated: sign symbols), `signs-lib.js` and `signs-data.js` (road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
 | `tools/render/` | Python + Blender sources of the rendered pictures → `learn/sprites.js`. Needed only when you change a picture; see `learn/AGENTS.md`. |
+| `tools/webcar.py` | builds the car model → `home/car-data.js`; needs `numpy`, `scikit-image` and `fast-simplification`. Needed only when you change the car. |
+| `tools/home_world.js` | `node tools/home_world.js` → `home/world-data.js`, from the signs and trees in `learn/` |
 | `tools/signs/` | traces the official sign symbols (`symbols.json`) → `learn/signs-symbols.js`; needs `potrace` and `ffmpeg` |
 | `tools/tag_questions.py` | maps questions to topics (`learn/tags.js`; manual fixes in `tools/tag_overrides.json`); `build_data.py` runs it automatically |
 | `tests/learn.test.js` | consistency test for the Učení section (Node) |
