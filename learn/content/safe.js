@@ -10,46 +10,61 @@
   /** Motocykl v pravotočivé zatáčce: vjezd v levé části pruhu → vrchol vpravo → výjezd. */
   function figMotoLine() {
     var s = L.s, G = root.Gfx;
-    var svg = s("svg", { viewBox: "0 0 400 300", class: "g-svg sf-fig", role: "img", "aria-label": "Stopa motocyklu v pravotočivé zatáčce: vjezd v levé části vlastního pruhu, vrchol u pravého okraje, výjezd" });
-    svg.appendChild(s("rect", { x: 0, y: 0, width: 400, height: 300, class: "g-grass" }));
+    var svg = s("svg", { viewBox: "-90 0 580 300", class: "g-svg sf-fig", role: "img", "aria-label": "Stopa motocyklu v pravotočivé zatáčce: vjezd v levé části vlastního pruhu, vrchol u pravého okraje, výjezd" });
+    svg.appendChild(s("rect", { x: -90, y: 0, width: 580, height: 300, class: "g-grass" }));
+    [[-52, 44, 24, 0], [30, 96, 17, 1], [-30, 170, 20, 2], [70, 160, 12, 0], [-60, 268, 18, 1], [96, 22, 14, 2], [330, 214, 26, 0], [420, 262, 20, 2], [462, 176, 15, 1], [284, 276, 13, 1]].forEach(function (t) { svg.appendChild(G.tree({ x: t[0], y: t[1], r: t[2], kind: t[3] })); });
     // silnice: zdola nahoru a pak doprava (střed oblouku 330,190, osa r = 150)
-    var axis = "M180 310 L180 190 A150 150 0 0 1 330 40 L410 40";
+    var axis = "M180 310 L180 190 A150 150 0 0 1 330 40 L500 40";
+    svg.appendChild(s("path", { d: axis, fill: "none", class: "sf-curve-edge", "stroke-width": 103 }));
     svg.appendChild(s("path", { d: axis, fill: "none", class: "sf-curve-road", "stroke-width": 96 }));
+    [[-12, "M192 310 V190 A138 138 0 0 1 330 52 H500"], [0, "M216 310 V190 A114 114 0 0 1 330 76 H500"], [0, "M168 310 V190 A162 162 0 0 1 330 28 H500"], [0, "M144 310 V190 A186 186 0 0 1 330 4 H500"]].forEach(function (q) { svg.appendChild(s("path", { d: q[1], class: "g-wear", "stroke-width": 9 })); });
     svg.appendChild(s("path", { d: axis, fill: "none", class: "g-line", "stroke-width": 3 }));   // souvislá čára
     // stopa ve vlastním (pravém) pruhu: pruh = x 180–228 dole, r 102–150 v oblouku
-    var line = "M220 300 C220 262 194 240 194 200 C194 160 215 125 252 112 C285 98 300 60 340 56 L400 56";
+    var line = "M220 300 C220 262 194 240 194 200 C194 160 215 125 252 112 C285 98 300 60 340 56 L490 56";
     svg.appendChild(s("path", { d: line, fill: "none", stroke: "#e8742a", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": "9 7" }));
     svg.appendChild(G.moto({ x: 220, y: 272, scale: 1.6, color: "#e8742a" }));
     function lbl(x, y, t, anchor) { svg.appendChild(s("text", { x: x, y: y, class: "sf-t sf-t-onroad", "text-anchor": anchor || "start", text: t })); }
     svg.appendChild(s("circle", { cx: 194, cy: 200, r: 6, fill: "#fff", stroke: "#e8742a", "stroke-width": 3 }));
-    lbl(10, 236, "1 vjezd vlevo v pruhu");
+    lbl(-6, 236, "1 vjezd vlevo v pruhu");
     svg.appendChild(s("circle", { cx: 252, cy: 112, r: 6, fill: "#fff", stroke: "#e8742a", "stroke-width": 3 }));
     lbl(264, 142, "2 vrchol vpravo");
-    lbl(392, 100, "3 výjezd", "end");
-    lbl(10, 26, "plynule, pod mírným plynem");
+    lbl(476, 112, "3 výjezd", "end");
+    lbl(-76, 26, "plynule, pod mírným plynem");
     return svg;
   }
 
   /** Výměna pravého předního kola: dva klíny u levého zadního kola. */
   function figChocks() {
     var s = L.s, G = root.Gfx;
-    var svg = s("svg", { viewBox: "0 0 400 230", class: "g-svg sf-fig", role: "img", "aria-label": "Auto shora: zvednuté pravé přední kolo, levé zadní kolo zajištěné klínem před i za kolem" });
-    svg.appendChild(s("rect", { x: 0, y: 0, width: 400, height: 230, class: "sf-ground" }));
+    var svg = G.svg(580, 236, { x: -90, cls: "sf-fig", label: "Auto shora: zvednuté pravé přední kolo, levé zadní kolo zajištěné klínem před i za kolem" });
+    svg.appendChild(s("rect", { x: -90, y: 0, width: 580, height: 236, class: "g-asphalt" }));
     var cx = 200, cy = 122, k = 3.8;
     // auto míří doprava (angle 90): přední kola vpravo
-    function wheel(dx, dy, cls) { svg.appendChild(s("rect", { x: cx + dx * k - 15, y: cy + dy * k - 7, width: 30, height: 14, rx: 4, class: cls || "sf-wheel" })); }
-    wheel(13, -11); wheel(-13, -11); wheel(-13, 11); wheel(13, 11, "sf-wheel sf-wheel-up");
+    function wheel(dx, dy) { // pneumatika vyčnívající zpod blatníku, s dezénem
+      var x = cx + dx * k, y = cy + dy * k, d = "";
+      for (var i = -13; i <= 13; i += 3.2) d += "M" + (x + i) + " " + (y - 6.4) + " v12.8 ";
+      L.append(svg, [s("rect", { x: x - 15, y: y - 7, width: 30, height: 14, rx: 3.6, class: "sf-wheel" }), s("path", { d: d, stroke: "#555b64", "stroke-width": .8, opacity: .8 })]);
+    }
+    wheel(13, -10.2); wheel(-13, -10.2); wheel(-13, 10.2);
     svg.appendChild(G.car({ x: cx, y: cy, angle: 90, scale: k, color: "#2f6fd4" }));
+    // sejmuté kolo leží vedle vozu, na jeho místě je obrys
+    var sx = cx + 13 * k, sy = cy + 11 * k;
+    svg.appendChild(s("rect", { x: sx - 15, y: sy - 9, width: 30, height: 14, rx: 4, class: "sf-wheel-up" }));
+    var disc = G.g({ transform: "translate(" + (sx + 66) + " " + (sy + 6) + ")" }, s("ellipse", { cx: 4, cy: 5, rx: 25, ry: 24, fill: "url(#g-soft)" }), s("circle", { r: 21, fill: "#1b1d21" }), s("circle", { r: 18.6, fill: "none", stroke: "#3a3f47", "stroke-width": 1 }), s("circle", { r: 13.6, fill: "#aeb5bd" }), s("circle", { r: 13.6, fill: "url(#g-ball)" }));
+    for (var a = 0; a < 5; a++) disc.appendChild(s("path", { d: "M-1.9 -4.4 L-3.4 -11.6 H3.4 L1.9 -4.4 Z", fill: "#33383f", transform: "rotate(" + (a * 72 + 36) + ")" }));
+    L.append(disc, [s("circle", { r: 3.4, fill: "#6d747d" })]);
+    svg.appendChild(disc);
     // klíny u levého zadního kola (vlevo = horní strana, protože auto míří doprava)
     var wx = cx - 13 * k, wy = cy - 11 * k;
     function chock(x, dir) {
-      svg.appendChild(s("path", { d: "M" + x + " " + (wy - 12) + " l" + (dir * 20) + " 20 h" + (-dir * 20) + " z", class: "sf-chock" }));
+      L.append(svg, [s("path", { d: "M" + (x + 2) + " " + (wy - 8) + " h" + dir * 21 + " v14 h" + -dir * 21 + " z", fill: "#000", opacity: .35 }), s("path", { d: "M" + x + " " + (wy - 10) + " h" + dir * 20 + " v14 h" + -dir * 20 + " z", class: "sf-chock" }), // klín shora: vyšší hrana je u kola
+        s("path", { d: "M" + x + " " + (wy - 10) + " h" + dir * 6 + " v14 h" + -dir * 6 + " z", fill: "#fff", opacity: .4 }), s("path", { d: "M" + (x + dir * 10) + " " + (wy - 10) + " v14 M" + (x + dir * 14) + " " + (wy - 10) + " v14", stroke: "#7a5a00", "stroke-width": 1, opacity: .6 })]);
     }
     chock(wx + 17, 1); chock(wx - 17, -1);
-    function lbl(x, y, t, a, cls) { svg.appendChild(s("text", { x: x, y: y, class: "sf-t " + (cls || ""), "text-anchor": a || "middle", text: t })); }
+    function lbl(x, y, t, a, cls) { svg.appendChild(s("text", { x: x, y: y, class: "sf-t sf-t-onroad " + (cls || ""), "text-anchor": a || "middle", text: t })); }
     lbl(wx, wy - 22, "2 klíny: před a za kolem (vlevo vzadu)");
     lbl(cx + 13 * k, cy + 11 * k + 34, "měněné kolo (vpravo vpředu)");
-    lbl(396, 128, "jízda →", "end", "sf-t-small");
+    lbl(476, 126, "jízda →", "end", "sf-t-small");
     return svg;
   }
 

@@ -117,13 +117,14 @@
   }
 
   /** Vodorovná silnice (jízda zleva doprava, pravý pruh = dolní). */
-  function hRoad(g, x, y, w, hh, o) {
+  function hRoad(g, x, y, w, hh) {
     var s = L.s;
-    o = o || {};
-    g.appendChild(s("rect", { x: x, y: y, width: w, height: hh, class: o.night ? "sf-night-road" : "g-asphalt" }));
-    g.appendChild(s("line", { x1: x, y1: y + 4, x2: x + w, y2: y + 4, class: o.night ? "sf-night-line" : "g-line", "stroke-width": 2 }));
-    g.appendChild(s("line", { x1: x, y1: y + hh - 4, x2: x + w, y2: y + hh - 4, class: o.night ? "sf-night-line" : "g-line", "stroke-width": 2 }));
-    var mid = s("line", { x1: x, y1: y + hh / 2, x2: x + w, y2: y + hh / 2, class: o.night ? "sf-night-line" : "g-line", "stroke-width": 2, "stroke-dasharray": "18 14" });
+    g.appendChild(s("rect", { x: x, y: y - 3, width: w, height: hh + 6, class: "sf-verge" })); // krajnice
+    g.appendChild(s("rect", { x: x, y: y, width: w, height: hh, class: "g-asphalt" }));
+    [.17, .35, .65, .83].forEach(function (k) { g.appendChild(s("path", { d: "M" + x + " " + (y + hh * k) + " h" + w, class: "g-wear" })); });
+    g.appendChild(s("line", { x1: x, y1: y + 4, x2: x + w, y2: y + 4, class: "g-line", "stroke-width": 2 }));
+    g.appendChild(s("line", { x1: x, y1: y + hh - 4, x2: x + w, y2: y + hh - 4, class: "g-line", "stroke-width": 2 }));
+    var mid = s("line", { x1: x, y1: y + hh / 2, x2: x + w, y2: y + hh / 2, class: "g-line", "stroke-width": 2, "stroke-dasharray": "18 14" });
     g.appendChild(mid);
     return mid;
   }
@@ -203,7 +204,7 @@
         out,
         h("p", { class: "w-note", html: "Model: <i>s</i> = <i>v</i>·<i>t</i><sub>r</sub> + <i>v</i>²/(2·μ·<i>g</i>). Reakční doby a součinitele adheze μ jsou <b>orientační</b> – skutečnost závisí na pneumatikách, brzdách, vozovce i řidiči." })));
 
-      var carEl, ghostEl, startX = 64, pxm = 1, layer;
+      var carEl, ghostEl, childEl, skid, skidFrom = null, startX = 64, pxm = 1, layer;
 
       function calc() {
         var surf = byId(SURFACES, st.surf);
@@ -222,7 +223,7 @@
         pxm = (W - startX - 18) / maxM;
         var laneY = road.y + road.h * 0.74;
         // úseky
-        var yb = 142, bh = 14;
+        var yb = 146, bh = 12;
         var xr = startX + c.dr * pxm, xs = startX + c.total * pxm;
         svg.appendChild(s("rect", { x: startX, y: yb, width: Math.max(1, xr - startX), height: bh, rx: 4, class: "sf-seg-react" }));
         svg.appendChild(s("rect", { x: xr, y: yb, width: Math.max(1, xs - xr), height: bh, rx: 4, class: "sf-seg-brake" }));
@@ -235,9 +236,9 @@
         if (st.child) {
           var xc = startX + st.d * pxm;
           svg.appendChild(s("line", { x1: xc, y1: road.y + 2, x2: xc, y2: yb + bh + 2, class: "sf-mark sf-mark-child" }));
-          var ch = G.pedestrian({ x: xc, y: laneY - 4, angle: 0, scale: 2.1, color: "#e0464b" });
-          svg.appendChild(ch);
-          svg.appendChild(s("circle", { cx: xc + 12, cy: laneY - 16, r: 5, fill: "#f2c230", stroke: "#8a6a00", "stroke-width": 1 }));
+          childEl = G.pedestrian({ x: xc, y: laneY + 2, angle: 0, child: true, scale: 1.9, color: "#e0464b" });
+          svg.appendChild(childEl);
+          svg.appendChild(G.ball(xc + 17, laneY - 20, 5.5));
         }
         // místo zastavení (obrys)
         var stopFront = st.child && c.total > st.d ? st.d : c.total;
@@ -245,14 +246,20 @@
         ghostEl.setAttribute("opacity", ".28");
         svg.appendChild(ghostEl);
         layer = s("g");
+        skid = s("path", { class: "sf-tyre" });
+        skidFrom = null;
+        layer.appendChild(skid);
         carEl = G.car({ x: startX - 24, y: laneY, angle: 90, color: "#e8742a", scale: 1.15 });
         layer.appendChild(carEl);
         svg.appendChild(layer);
-        svg.appendChild(text(startX + 4, road.y - 10, "řidič zpozoruje nebezpečí", "sf-t-small", { "text-anchor": "start" }));
+        svg.appendChild(text(startX + 4, road.y - 11, "řidič zpozoruje nebezpečí", "sf-t-small sf-t-onroad", { "text-anchor": "start" }));
       }
 
-      function setCar(m) {
-        carEl.setAttribute("transform", "translate(" + (startX + m * pxm - 24) + " " + (34 + 92 * 0.74) + ") rotate(90) scale(1.15)");
+      function setCar(m, sliding) { // bez ABS kola blokují: za autem zůstává černá stopa
+        var x = startX + m * pxm - 24, y = 34 + 92 * 0.74;
+        G.pose(carEl, x, y, 90, 1.15);
+        if (sliding && skidFrom == null) skidFrom = x - 14;
+        skid.setAttribute("d", skidFrom == null ? "" : "M" + skidFrom + " " + (y - 8.6) + " H" + (x - 14) + " M" + skidFrom + " " + (y + 8.6) + " H" + (x - 14));
       }
 
       function update() {
@@ -306,12 +313,21 @@
           var tt = Math.min(tb, c.v / c.a);
           return { m: c.dr + c.v * tt - c.a * tt * tt / 2, v: vb };
         }
+        carEl.classList.remove("g-braking");
+        skidFrom = null;
+        var step0 = childEl && childEl.__step, run0 = Math.min(1.1, dur * .35); // dítě vběhne z kraje až do dráhy auta
         if (reduced()) { setCar(limit); clock.textContent = "Konec: " + metres(limit); return; }
         st.anim = run(el, function (ms) {
           var t = ms / 1000 * k;
           var p = pos(Math.min(t, tStop));
           var m = Math.min(p.m, limit);
-          setCar(m);
+          setCar(m, !st.abs && t > byId(REACT, st.react).t);
+          if (st.child) {
+            var kc = Math.min(1, ms / 1000 / run0), yc = 34 + 92 * .74 + 2 + 34 * (1 - kc);
+            childEl.setAttribute("transform", "translate(" + (startX + st.d * pxm) + " " + yc + ") scale(1.9)");
+            step0(kc < 1 ? ms / 1000 * 1.9 : null);
+          }
+          carEl.classList.toggle("g-braking", t > byId(REACT, st.react).t); // brzdová světla až po reakční době
           var hit = st.child && p.m >= st.d && c.total > st.d;
           clock.textContent = "t = " + num(Math.min(t, tStop), 1) + " s · " + num(hit ? impactKmh(c, st.d) : p.v * 3.6) + " km/h" + (k > 1.05 ? " · zrychleno " + num(k, 1) + "×" : k < 0.95 ? " · zpomaleno" : "");
           if (hit) { clock.textContent += " · NÁRAZ"; return false; }
@@ -358,12 +374,18 @@
         var lRear = fFront + gapM * pxm;
         return { v: v, gapM: gapM, pxm: pxm, fFront: fFront, lRear: lRear, lFront: lRear + carM * pxm, carM: carM };
       }
-      var tree, dash;
+      var tree, world;
       function draw() {
         geo = layout();
         L.clear(svg);
-        svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "g-grass" }));
-        dash = hRoad(svg, 0, 30, W, 86);
+        // Kamera jede s auty: okolí je dvakrát delší než výřez a při přehrání se posouvá doleva.
+        var WW = 2 * W + 120;
+        world = s("g", null, s("rect", { x: 0, y: 0, width: WW, height: H, class: "g-grass" }));
+        hRoad(world, 0, 30, WW, 86);
+        [70, 235, 330, 520, 690, 760, 930, 1090, 1240, 1330, 1500].forEach(function (x, i) {
+          if (x < WW - 20) world.appendChild(G.tree({ x: x, y: H - 9 + (i % 3) * 4, r: 9 + (i * 5) % 7 }));
+        });
+        svg.appendChild(world);
         var y = 30 + 86 * 0.74, sc = geo.pxm * 4.5 / 42; // auto 42 jednotek = 4,5 m
         sc = Math.max(sc, 0.42);
         svg.appendChild(G.car({ x: geo.fFront - 21 * sc, y: y, angle: 90, color: "#e8742a", scale: sc }));
@@ -381,10 +403,9 @@
         // pevný bod – strom
         tree = s("g", { class: "sf-tree" },
           s("line", { x1: 0, y1: 22, x2: 0, y2: 116, class: "sf-tree-line" }),
-          s("circle", { cx: 0, cy: 12, r: 12, class: "sf-tree-crown" }),
-          s("circle", { cx: -4, cy: 8, r: 5, class: "sf-tree-hi" }));
+          G.tree({ x: 0, y: 13, r: 15 }));
         tree.setAttribute("transform", "translate(" + (geo.lFront + 30) + " 0)");
-        svg.appendChild(tree);
+        world.appendChild(tree);
       }
 
       function update() {
@@ -417,8 +438,7 @@
         st.anim = run(el, function (ms) {
           var t = ms / 1000;
           var x = startX - spd * t;
-          tree.setAttribute("transform", "translate(" + x + " 0)");
-          dash.setAttribute("stroke-dashoffset", String(spd * t));
+          world.setAttribute("transform", "translate(" + (-spd * t).toFixed(2) + " 0)");
           if (t >= tLead && t < tFoll) timer.textContent = "Počítejte: " + num(t - tLead, 1) + " s";
           if (t >= tFoll) { timer.textContent = "Odstup: " + num(st.gap, 1) + " s" + (st.gap < (st.cond === "bad" ? 3 : 2) ? " – málo!" : " ✓"); }
           return x > -20;
@@ -471,8 +491,8 @@
         OBJ.forEach(function (o) {
           var g = s("g", { class: "sf-obj" });
           var art;
-          if (o.id === "dog") art = dog(o.x, o.y);
-          else if (o.id === "child") art = s("g", null, G.pedestrian({ x: o.x, y: o.y, scale: 2.2, color: "#e0464b" }), s("circle", { cx: o.x + 12, cy: o.y - 8, r: 5, fill: "#f2c230", stroke: "#8a6a00" }));
+          if (o.id === "dog") art = G.dog({ x: o.x, y: o.y + 3, angle: -90, scale: 1.7 });
+          else if (o.id === "child") art = s("g", null, G.pedestrian({ x: o.x - 2, y: o.y + 7, angle: 90, child: true, scale: 1.8, color: "#e0464b" }), G.ball(o.x + 13, o.y + 13, 4.5));
           else if (o.id === "bike") art = G.bike({ x: o.x, y: o.y, scale: 2, color: "#2f9d5b" });
           else art = warnSign(o.x, o.y, 30);
           g.appendChild(s("circle", { cx: o.x, cy: o.y, r: 22, class: "sf-obj-ring" }));
@@ -507,14 +527,6 @@
         L.clear(msg);
         msg.appendChild(h("div", { class: "w-result " + (hidden ? "bad" : "good"),
           text: hidden ? "Při " + st.v + " km/h si nevšimnete " + hidden + " z " + OBJ.length + " objektů u silnice. V obci a u škol proto jezděte pomalu." : "Při " + st.v + " km/h vnímáte i dění po stranách silnice." }));
-      }
-      function dog(x, y) {
-        return s("g", { transform: "translate(" + x + " " + y + ")" },
-          s("ellipse", { cx: 0, cy: 2, rx: 6, ry: 11, fill: "#9b6a3c" }),
-          s("ellipse", { cx: 0, cy: -11, rx: 5, ry: 5.5, fill: "#7d522b" }),
-          s("ellipse", { cx: -4.5, cy: -13, rx: 2, ry: 3.5, fill: "#5c3a1c" }),
-          s("ellipse", { cx: 4.5, cy: -13, rx: 2, ry: 3.5, fill: "#5c3a1c" }),
-          s("path", { d: "M0 13 q4 6 0 10", stroke: "#7d522b", "stroke-width": 2.4, fill: "none", "stroke-linecap": "round" }));
       }
       update();
     }
@@ -728,36 +740,51 @@
         var maxM = Math.max(c.total, dVis, beamM) * 1.08;
         var x0 = 70, pxm = (W - x0 - 16) / maxM;
         L.clear(svg);
-        svg.appendChild(s("defs", null, s("linearGradient", { id: gid, x1: 0, y1: 0, x2: 1, y2: 0 },
-          s("stop", { offset: "0", "stop-color": "#fff4c2", "stop-opacity": ".75" }),
-          s("stop", { offset: "1", "stop-color": "#fff4c2", "stop-opacity": "0" }))));
-        svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "sf-night-bg" }));
-        hRoad(svg, 0, 30, W, 92, { night: true });
-        var laneY = 30 + 92 * 0.74;
-        // kužel světel
-        var bx = x0 + beamM * pxm;
-        var spread = st.high ? 34 : 20;
-        svg.appendChild(s("path", { d: "M" + x0 + " " + (laneY - 6) + " L" + bx + " " + (laneY - spread - (st.high ? 10 : 0)) + " L" + bx + " " + (laneY + spread * 0.6) + " L" + x0 + " " + (laneY + 6) + " Z", fill: "url(#" + gid + ")" }));
+        var laneY = 30 + 92 * 0.74, oncY = 30 + 92 * 0.26, gx = W - 70;
+        // Scéna je tu dvakrát: ztlumená a osvětlená. Osvětlená je vidět jen v dosahu světlometů (maska s měkkým okrajem).
+        function ground(g) {
+          g.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "g-grass" }));
+          hRoad(g, 0, 30, W, 92);
+          return g;
+        }
+        function grad(id, rev, a) {
+          return s("linearGradient", { id: id, x1: rev ? 1 : 0, y1: 0, x2: rev ? 0 : 1, y2: 0 },
+            s("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": a }), s("stop", { offset: ".55", "stop-color": "#fff", "stop-opacity": a * .5 }), s("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }));
+        }
+        var bx = x0 + beamM * pxm * 1.08, up = st.high ? 40 : 17, dn = st.high ? 40 : 30; // potkávací světla svítí dál k pravému okraji
+        var beams = s("g", { filter: "url(#" + gid + "f)" });
+        [-7, 7].forEach(function (o) {
+          beams.appendChild(s("path", { d: "M" + (x0 - 3) + " " + (laneY + o - 3) + " L" + bx + " " + (laneY + o - up) + " Q" + (bx + 14) + " " + (laneY + o) + " " + bx + " " + (laneY + o + dn) + " L" + (x0 - 3) + " " + (laneY + o + 3) + " Z", fill: "url(#" + gid + "a)" }));
+          if (st.glare) beams.appendChild(s("path", { d: "M" + (gx - 22) + " " + (oncY + o - 3) + " L" + (gx - 230) + " " + (oncY + o - 34) + " V" + (oncY + o + 40) + " L" + (gx - 22) + " " + (oncY + o + 3) + " Z", fill: "url(#" + gid + "b)" }));
+        });
+        svg.appendChild(s("defs", null, grad(gid + "a", false, .8), grad(gid + "b", true, .8),
+          s("filter", { id: gid + "f", x: "-10%", y: "-30%", width: "120%", height: "160%" }, s("feGaussianBlur", { stdDeviation: 3.2 })),
+          s("mask", { id: gid + "m", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, beams)));
+        svg.appendChild(ground(s("g", { class: "sf-night-dark" })));
+        svg.appendChild(s("g", { mask: "url(#" + gid + "m)" }, ground(s("g", { class: "sf-night-lit" })), s("rect", { x: 0, y: 0, width: W, height: H, fill: "#ffe3a0", opacity: .24 })));
+        function nightCar(x, y, angle, color, scale) { // auto za tmy: tlumené barvy, svítící světla
+          var car = G.car({ x: x, y: y, angle: angle, color: color, scale: scale });
+          car.classList.add("sf-night-car");
+          [-7.4, 7.4].forEach(function (k) { L.append(car, [G.glow(k, -19.6, 6, "white"), G.glow(k, 20, 6.5, "red")]); });
+          return car;
+        }
         if (st.glare) {
-          var gx = W - 70;
-          svg.appendChild(G.car({ x: gx, y: 30 + 92 * 0.26, angle: -90, color: "#8a919c", scale: 1.1 }));
-          svg.appendChild(s("path", { d: "M" + (gx - 24) + " " + (30 + 92 * 0.26 - 5) + " L" + (gx - 190) + " " + (30 + 92 * 0.26 - 26) + " L" + (gx - 190) + " " + (30 + 92 * 0.26 + 30) + " L" + (gx - 24) + " " + (30 + 92 * 0.26 + 5) + " Z", fill: "#fff7cf", opacity: ".35" }));
+          svg.appendChild(nightCar(gx, oncY, -90, "#8a919c", 1.1));
+          [-8, 8].forEach(function (o) { L.append(svg, [G.glow(gx - 23, oncY + o, 46, "white"), s("ellipse", { cx: gx - 23, cy: oncY + o, rx: 70, ry: 1.6, fill: "#fff", opacity: .35 })]); });
         }
         // chodec v místě, kde ho řidič zpozoruje
-        var px = x0 + dVis * pxm, py = 30 + 92 - 12;
-        var ped = G.pedestrian({ x: px, y: py, angle: -90, scale: 2.3, color: cl.color });
-        svg.appendChild(ped);
-        if (st.cloth === "refl") {
-          svg.appendChild(s("rect", { x: px - 9, y: py - 2.2, width: 18, height: 4.4, rx: 2, fill: "#d8ff3a", class: "sf-refl" }));
-        }
+        var px = x0 + dVis * pxm, py = 30 + 92 - 8;
+        var ped = G.pedestrian({ x: px, y: py, angle: -90, scale: 1.6, color: cl.color, look: 0, dim: st.cloth === "dark", reflective: st.cloth === "refl" });
         svg.appendChild(s("line", { x1: px, y1: 30, x2: px, y2: 160, class: "sf-mark sf-mark-night" }));
         svg.appendChild(text(px, 22, "zpozorujete ho zde", "sf-t-small sf-t-night", { "text-anchor": px > W - 80 ? "end" : "middle" }));
         var ghost = G.car({ x: x0 + Math.min(c.total, dVis) * pxm - 24, y: laneY, angle: 90, color: "#e8742a", scale: 1.15 });
         ghost.setAttribute("opacity", ".35");
         svg.appendChild(ghost);
-        svg.appendChild(G.car({ x: x0 - 24, y: laneY, angle: 90, color: "#e8742a", scale: 1.15 }));
+        svg.appendChild(nightCar(x0 - 24, laneY, 90, "#e8742a", 1.15));
+        svg.appendChild(ped); // až nad obrysem auta, které před ním (ne)zastavilo
         // dráha pro zastavení
         var yb = 140, xr = x0 + c.dr * pxm, xs = x0 + c.total * pxm;
+        svg.appendChild(s("rect", { x: 0, y: 125, width: W, height: H - 125, class: "sf-night-bg" }));
         svg.appendChild(s("rect", { x: x0, y: yb, width: xr - x0, height: 12, rx: 4, class: "sf-seg-react" }));
         svg.appendChild(s("rect", { x: xr, y: yb, width: xs - xr, height: 12, rx: 4, class: "sf-seg-brake" }));
         axis(svg, x0, W - 16, 170, maxM, pxm, "sf-on-night");
@@ -850,11 +877,10 @@
       function render() {
         L.clear(svg);
         var o = OBJS[st.sel];
-        svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "sf-ground" }));
+        svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "g-walk" }));
         var a = P(-5.4, -OY), b = P(4.2, 0);
         svg.appendChild(s("rect", { x: a[0], y: 0, width: b[0] - a[0], height: H, class: "g-asphalt" }));
-        var bw = P(4.2, 0)[0], sw = P(5.6, 0)[0];
-        svg.appendChild(s("rect", { x: bw, y: 0, width: sw - bw, height: H, class: "g-walk" }));
+        [a[0], b[0]].forEach(function (x, i) { L.append(svg, [s("rect", { x: x - (i ? 1 : 3), y: 0, width: 4, height: H, class: "g-curb" }), s("rect", { x: x + (i ? -2 : 1), y: 0, width: 1.2, height: H, class: "g-gutterline" })]); });
         svg.appendChild(s("line", { x1: P(-1.85, 0)[0], y1: 0, x2: P(-1.85, 0)[0], y2: H, class: "g-line", "stroke-dasharray": "16 12" }));
         svg.appendChild(s("line", { x1: P(1.9, 0)[0], y1: 0, x2: P(1.9, 0)[0], y2: H, class: "g-line", "stroke-width": 1.6 }));
         if (st.zones) {
@@ -878,9 +904,9 @@
           var ob = OBJS[k], p = P(ob.x, ob.y), v = visibility(ob);
           var art = k === "bike" ? G.bike({ x: p[0], y: p[1], scale: K, color: "#2f9d5b" })
             : k === "car" ? G.car({ x: p[0], y: p[1], scale: K, color: "#2f6fd4" })
-            : G.pedestrian({ x: p[0], y: p[1], scale: K * 1.2, color: "#7a4fc9" });
+            : G.pedestrian({ x: p[0], y: p[1] + 11, angle: 90, scale: 1.5, color: "#7a4fc9" }); // střed postavy = poloha chodce
           var g = s("g", { class: "sf-bs-obj" + (k === st.sel ? " is-sel" : ""), "data-k": k });
-          var r = Math.max(ob.w, ob.l) * PXM / 2 + 6;
+          var r = k === "ped" ? 24 : Math.max(ob.w, ob.l) * PXM / 2 + 6;
           g.appendChild(s("circle", { cx: p[0], cy: p[1], r: r, class: "sf-bs-halo " + (v.n === 0 ? "bad" : v.n === v.of ? "good" : "part") }));
           g.appendChild(art);
           objLayer.appendChild(g);
@@ -1119,12 +1145,14 @@
         }
       };
       var st = { c: "over", phase: 0, picked: null, anim: null };
-      var cCase = chips({ label: "Typ smyku", value: st.c, items: [{ id: "over", label: "Přetáčivý", sub: "ujíždí záď" }, { id: "under", label: "Nedotáčivý", sub: "auto jede rovně" }], onchange: function (id) { st.c = id; st.picked = null; render(); } });
+      var cCase = chips({ label: "Typ smyku", value: st.c, items: [{ id: "over", label: "Přetáčivý", sub: "ujíždí záď" }, { id: "under", label: "Nedotáčivý", sub: "auto jede rovně" }], onchange: function (id) { st.c = id; st.picked = null; render(true); } });
       var W = 400, H = 260;
       var svg = svgRoot(W, H, "Zatáčka shora a dráha auta ve smyku");
       var qbox = h("div", { class: "sf-skid-q" });
+      var replay = h("button", { type: "button", class: "btn small", text: "▶ Přehrát pohyb auta" });
+      replay.addEventListener("click", function () { scene(st.picked ? (st.picked.ok ? "good" : "bad") : "start", true); });
       el.appendChild(h("div", { class: "sf-widget sf-skid" }, cCase.el,
-        h("div", { class: "sf-skid-grid" }, h("div", { class: "w-stage sf-stage" }, svg), qbox),
+        h("div", { class: "sf-skid-grid" }, h("div", { class: "sf-skid-left" }, h("div", { class: "w-stage sf-stage" }, svg), h("div", { class: "sf-playrow" }, replay)), qbox),
         h("p", { class: "w-note", text: "Smyku nejlépe předejdete přiměřenou rychlostí, správným a stejným tlakem v pneumatikách a dobrými tlumiči. Systém ESC (ESP) pomáhá stabilizovat vozidlo při začínajícím smyku – fyziku ale neošálí." })));
 
       function arc(f0, f1, r) { // body na oblouku zatáčky (střed 150,170), úhly ve stupních
@@ -1136,50 +1164,100 @@
         return d;
       }
       function onArc(f, r) { var a = f * Math.PI / 180; return [150 + r * Math.cos(a), 170 - r * Math.sin(a)]; }
-      function scene(variant) {
-        // variant: "start" | "good" | "bad"; levotočivá zatáčka, auto přijíždí zdola v pravém pruhu
+      /* Pohyb auta je zadaný klíčovými polohami [čas 0–1, x, y, natočení]; mezi nimi se plynule prokládá.
+       * axle: které kolo smýká (1 = zadní, −1 = přední) – podle něj se kreslí stopy pneumatik; slip = kdy smýká. */
+      function K(t, f, r, ang) { var p = onArc(f, r); return [t, p[0], p[1], ang]; }
+      var MOVES = {
+        over: {
+          start: { ms: 1900, slip: [.62, 1], keys: [[0, 271, 296, 0], [.42, 271, 196, 0], K(.68, 9, 121, -12), K(1, 25, 121, -62)] },
+          good: { ms: 2100, slip: [0, .42], keys: [K(0, 25, 121, -62), K(.22, 40, 122, -72), K(.45, 57, 122, -54), K(.68, 76, 121, -84), [1, 104, 49, -90]] },
+          bad: { ms: 1900, slip: [0, 1], keys: [K(0, 25, 121, -62), K(.28, 34, 129, -112), K(.6, 40, 147, -178), K(1, 42, 162, -215)] }, axle: 1
+        },
+        under: {
+          start: { ms: 1900, slip: [.6, 1], keys: [[0, 271, 296, 0], [.45, 271, 186, 0], [.75, 274, 146, -5], [1, 280, 120, -12]] },
+          good: { ms: 2100, slip: [0, .2], keys: [[0, 280, 120, -12], K(.3, 35, 130, -36), K(.62, 64, 124, -66), [1, 104, 49, -90]] },
+          bad: { ms: 1700, slip: [0, 1], keys: [[0, 280, 120, -12], [.45, 294, 80, -16], [1, 320, 26, -20]] }, axle: -1
+        }
+      };
+      var SC = 1.5;
+      function poseAt(keys, t) { // kubické proložení s ohledem na nestejné rozestupy klíčů
+        var i = 0;
+        while (i < keys.length - 2 && keys[i + 1][0] < t) i++;
+        var a = keys[i], b = keys[i + 1], h1 = b[0] - a[0], u = clamp((t - a[0]) / h1, 0, 1);
+        function slope(j, c) {
+          var p = keys[Math.max(0, j - 1)], q = keys[Math.min(keys.length - 1, j + 1)];
+          return (q[c] - p[c]) / (q[0] - p[0]);
+        }
+        return [1, 2, 3].map(function (c) {
+          var m0 = slope(i, c) * h1, m1 = slope(i + 1, c) * h1, u2 = u * u, u3 = u2 * u;
+          return (2 * u3 - 3 * u2 + 1) * a[c] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[c] + (u3 - u2) * m1;
+        });
+      }
+      function tyreMarks(mv, axle, t) { // stopy obou kol smýkající nápravy od začátku smyku do času t
+        var d = ["", ""], t1 = Math.min(t, mv.slip[1]);
+        for (var i = 0; i <= 36; i++) {
+          var tt = mv.slip[0] + (t1 - mv.slip[0]) * i / 36;
+          if (t1 <= mv.slip[0]) return "";
+          var p = poseAt(mv.keys, tt), a = p[2] * Math.PI / 180;
+          [-7.6, 7.6].forEach(function (wx, k) {
+            var lx = wx * SC, ly = axle * 12.7 * SC;
+            d[k] += (d[k] ? " L" : "M") + (p[0] + lx * Math.cos(a) - ly * Math.sin(a)).toFixed(1) + " " + (p[1] + lx * Math.sin(a) + ly * Math.cos(a)).toFixed(1);
+          });
+        }
+        return d.join(" ");
+      }
+      /** variant: "start" | "good" | "bad"; levotočivá zatáčka, auto přijíždí zdola v pravém pruhu. */
+      function scene(variant, play) {
+        if (st.anim) { st.anim.stop(); st.anim = null; }
         L.clear(svg);
         svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: H, class: "g-grass" }));
-        var road = "M250 270 L250 170 " + arc(0, 90, 100).replace(/^M/, "L") + " L-10 70";
-        svg.appendChild(s("path", { d: road, fill: "none", class: "sf-curve-road", "stroke-width": 84 }));
+        L.append(svg, [G.tree({ x: 40, y: 178, r: 24, kind: 0 }), G.tree({ x: 96, y: 222, r: 19, kind: 1 }), G.tree({ x: 372, y: 226, r: 22, kind: 2 }), G.tree({ x: 366, y: 118, r: 17, kind: 3 }), G.tree({ x: 34, y: 236, r: 15, kind: 3 })]);
+        var road = "M250 280 L250 170 " + arc(0, 90, 100).replace(/^M/, "L") + " L-10 70";
+        [["sf-curve-verge", 92], ["sf-curve-road", 84], ["sf-curve-edge", 77], ["sf-curve-road", 73]].forEach(function (q) { svg.appendChild(s("path", { d: road, fill: "none", class: q[0], "stroke-width": q[1] })); });
         svg.appendChild(s("path", { d: road, fill: "none", class: "g-line", "stroke-dasharray": "16 12" }));
-        var R = 121, car, trace = "M271 270 L271 170 ", p, sc = 1.5, col = "#e8742a";
-        svg.appendChild(s("path", { d: "M271 270 L271 170 " + arc(0, 90, R).replace(/^M/, "L") + " L-10 49", class: "sf-skid-ideal" }));
-        if (st.c === "over") {
-          if (variant === "start") { p = onArc(25, R); car = G.car({ x: p[0], y: p[1], angle: -62, color: col, scale: sc }); trace += arc(0, 25, R).replace(/^M/, "L"); }
-          else if (variant === "good") { p = onArc(90, R); car = G.car({ x: p[0] - 20, y: p[1], angle: -90, color: col, scale: sc }); trace += arc(0, 90, R).replace(/^M/, "L") + " L" + (p[0] - 20) + " " + p[1]; }
-          else { p = onArc(42, 160); car = G.car({ x: p[0], y: p[1], angle: -215, color: col, scale: sc }); trace += arc(0, 25, R).replace(/^M/, "L") + " Q" + onArc(32, 140).join(" ") + " " + p.join(" "); }
-        } else {
-          if (variant === "start") { p = onArc(18, R + 6); car = G.car({ x: p[0], y: p[1], angle: -38, color: col, scale: sc }); trace += arc(0, 18, R + 6).replace(/^M/, "L"); }
-          else if (variant === "good") { p = onArc(90, R); car = G.car({ x: p[0] - 20, y: p[1], angle: -90, color: col, scale: sc }); trace += arc(0, 90, R).replace(/^M/, "L") + " L" + (p[0] - 20) + " " + p[1]; }
-          else { car = G.car({ x: 318, y: 22, angle: -14, color: col, scale: sc }); trace += arc(0, 18, R + 6).replace(/^M/, "L") + " Q300 90 318 22"; }
+        svg.appendChild(s("path", { d: "M271 280 L271 170 " + arc(0, 90, 121).replace(/^M/, "L") + " L-10 49", class: "sf-skid-ideal" }));
+        var M = MOVES[st.c], mv = M[variant], end = poseAt(mv.keys, 1);
+        if (variant !== "start") svg.appendChild(s("path", { d: tyreMarks(M.start, M.axle, 1), class: "sf-tyre" }));
+        var marks = s("path", { class: "sf-tyre" }), hints = s("g");
+        var car = G.car({ x: end[0], y: end[1], angle: end[2], color: "#e8742a", scale: SC });
+        L.append(svg, [marks, car, hints]);
+        function put(t) {
+          var p = poseAt(mv.keys, t);
+          G.pose(car, p[0], p[1], p[2], SC);
+          marks.setAttribute("d", tyreMarks(mv, M.axle, t));
         }
-        svg.appendChild(s("path", { d: trace, class: "sf-skid-trace " + (variant === "bad" ? "bad" : variant === "good" ? "good" : "") }));
-        svg.appendChild(car);
-        if (variant === "start" && st.c === "over") {
-          var q = onArc(25, R);
-          svg.appendChild(G.route("M" + (q[0] + 10) + " " + (q[1] + 26) + " Q" + (q[0] + 40) + " " + (q[1] + 30) + " " + (q[0] + 44) + " " + (q[1] + 4), { color: "#d43a2f", width: 4 }));
+        function finish() {
+          put(1);
+          car.classList.remove("g-braking");
+          if (variant !== "start") return;
+          var r = -end[2] * Math.PI / 180, q = [end[0] + 20 * Math.sin(r), end[1] + 20 * Math.cos(r)]; // záď
+          hints.appendChild(st.c === "over"
+            ? G.route("M" + (q[0] + 4) + " " + (q[1] + 14) + " Q" + (q[0] + 32) + " " + (q[1] + 16) + " " + (q[0] + 38) + " " + (q[1] - 12), { color: "#ffd23c", width: 4 })
+            : G.route("M" + (end[0] + 8) + " " + (end[1] - 32) + " L" + (end[0] + 26) + " " + (end[1] - 92), { color: "#ffd23c", width: 4, dashed: true }));
         }
-        if (variant === "start" && st.c === "under") {
-          var u = onArc(18, R + 6);
-          svg.appendChild(G.route("M" + (u[0] + 6) + " " + (u[1] - 30) + " L" + (u[0] + 22) + " " + (u[1] - 96), { color: "#d43a2f", width: 4, dashed: true }));
-        }
+        if (!play || reduced()) { finish(); return; }
+        if (variant === "bad" && st.picked && /zabrzd/.test(st.picked.text)) car.classList.add("g-braking");
+        st.anim = run(el, function (ms) {
+          var k = Math.min(1, ms / mv.ms);
+          put(variant === "good" ? k : variant === "bad" ? 1 - Math.pow(1 - k, 1.7) : k); // po chybě auto dojíždí a zpomaluje
+          if (k >= 1) { finish(); return false; }
+        });
       }
 
-      function render() {
+      function render(play) {
         var c = CASES[st.c];
-        scene(st.picked ? (st.picked.ok ? "good" : "bad") : "start");
+        scene(st.picked ? (st.picked.ok ? "good" : "bad") : "start", play);
         L.clear(qbox);
         qbox.appendChild(h("p", { class: "sf-skid-text", text: c.q }));
         c.opts.forEach(function (o) {
           var b = h("button", { type: "button", class: "sf-ans" + (st.picked ? (o.ok ? " is-ok" : st.picked === o ? " is-bad" : " is-dim") : ""), text: o.text });
-          b.addEventListener("click", function () { if (st.picked) return; st.picked = o; render(); });
+          b.addEventListener("click", function () { if (st.picked) return; st.picked = o; render(true); });
           qbox.appendChild(b);
         });
         if (st.picked) {
           qbox.appendChild(h("div", { class: "w-result " + (st.picked.ok ? "good" : "bad"), "aria-live": "polite", text: (st.picked.ok ? "Správně. " : "Takhle ne. ") + c.why }));
           var again = h("button", { type: "button", class: "btn small", text: "Zkusit znovu" });
-          again.addEventListener("click", function () { st.picked = null; render(); });
+          again.addEventListener("click", function () { st.picked = null; render(true); });
           qbox.appendChild(h("div", { class: "sf-playrow" }, again));
         }
       }

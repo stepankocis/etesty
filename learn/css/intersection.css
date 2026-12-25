@@ -4,7 +4,7 @@
 .ix-post-bg { fill: var(--surface); opacity: .6; }
 .ix-veh { cursor: pointer; transition: opacity .25s; }
 .ix-veh:focus { outline: none; }
-.ix-veh:focus-visible > :first-child { stroke: var(--accent); stroke-width: 4; }
+.ix-veh:focus-visible .g-sprite { filter: drop-shadow(0 0 1.5px var(--accent)) drop-shadow(0 0 1.5px var(--accent)); }
 .ix-veh.ix-picked { opacity: .55; }
 .ix-veh.ix-gone { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ix-veh { transition: none; } }

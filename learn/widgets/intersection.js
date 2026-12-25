@@ -26,7 +26,7 @@
   function abs(p, deg) { var q = rot(p, deg); return [C + q[0], C + q[1]]; }
   function fmt(n) { return Math.round(n * 10) / 10; }
 
-  function vehicleScale(kind) { return kind === "tram" ? 0.6 : kind === "truck" ? 0.72 : kind === "bus" ? 0.6 : 1; }
+  function vehicleScale(kind) { return { tram: 0.6, truck: 0.72, bus: 0.6, bike: 1.3, moto: 1.2 }[kind] || 1; }
   function vehicleLen(kind) {
     var base = { car: 42, emergency: 42, truck: 80, bus: 110, tram: 150, bike: 20, moto: 24 }[kind] || 42;
     return base * vehicleScale(kind);
@@ -85,13 +85,12 @@
     else if (v.kind === "bus") el = G.bus(o);
     else if (v.kind === "bike") el = G.bike(o);
     else if (v.kind === "moto") el = G.moto(o);
-    else el = G.car(Object.assign(o, { beacon: v.kind === "emergency" }));
+    else el = G.car(Object.assign(o, { beacon: v.kind === "emergency", ambulance: v.kind === "emergency" }));
     return el;
   }
   function setPose(el, x, y, ang, sc) {
-    el.setAttribute("transform", "translate(" + fmt(x) + " " + fmt(y) + ") rotate(" + fmt(ang) + ")" + (sc !== 1 ? " scale(" + sc + ")" : ""));
-    var lab = el.querySelector(".g-label");
-    if (lab) lab.setAttribute("transform", "rotate(" + fmt(-ang) + ")" + (sc !== 1 ? " scale(" + fmt(1 / sc * 1.15) + ")" : " scale(1.15)"));
+    el.__labelScale = Math.round(1.15 / sc * 100) / 100; // číslo je u všech vozidel stejně velké
+    root.Gfx.pose(el, x, y, ang, sc);
   }
 
   /* ---- vlastní malé značky (když knihovna značek P2/P4/P6 ještě není) ---- */
@@ -147,7 +146,7 @@
     var vs = Rw.normalize(scn);
     var svg = G.svg(S, S, { cls: "ix-svg", label: describe(scn, vs) });
     svg.setAttribute("viewBox", "36 36 328 328");
-    svg.appendChild(G.crossroad({ size: S, road: HR * 2, arms: arms }));
+    svg.appendChild(G.crossroad({ size: S, road: HR * 2, arms: arms, inset: 36, noCenter: scn.tram && scn.tram.ns ? "ns" : scn.tram && scn.tram.ew ? "ew" : false }));
 
     // zvýraznění hlavní silnice
     if (reg.type === "main" && reg.main && reg.main.length === 2) {
@@ -244,36 +243,13 @@
     return "Křižovatka shora. " + regimeText(scn) + " " + vs.map(function (v, i) { return vehicleLabel(v, scn.vehicles[i].label || LETTERS[i]); }).join("; ");
   }
 
-  /* ---- animace průjezdu (vlastní rAF, číslo vozidla se drží svisle) ---- */
+  /* ---- animace průjezdu: rozjezd, zpomalení v oblouku, zadní náprava jede po trase za přední ---- */
   function animateWave(svgEl, scene, ids, ms) {
-    var reduce = reduceMotion();
-    var proms = ids.map(function (id) {
-      var v = scene.vs.filter(function (x) { return x.id === id; })[0];
-      var el = scene.els[id];
-      var path = L.s("path", { d: pathD(v, { queue: scene.queues[id] }), fill: "none", stroke: "none", class: "ix-ghost" });
-      svgEl.appendChild(path);
-      var len = path.getTotalLength(), sc = vehicleScale(v.kind);
-      return new Promise(function (resolve) {
-        function place(e) {
-          var d = e * len, p = path.getPointAtLength(d), q = path.getPointAtLength(Math.min(len, d + 1));
-          var ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90;
-          if (d + 1 > len) { var p0 = path.getPointAtLength(Math.max(0, len - 1)); ang = Math.atan2(p.y - p0.y, p.x - p0.x) * 180 / Math.PI + 90; }
-          setPose(el, p.x, p.y, ang, sc);
-        }
-        if (reduce) { place(1); el.classList.add("ix-gone"); path.remove(); resolve(); return; }
-        var t0 = null;
-        function frame(t) {
-          if (!svgEl.isConnected) { resolve(); return; }
-          if (t0 == null) t0 = t;
-          var k = Math.min(1, (t - t0) / ms);
-          var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-          place(e);
-          if (k < 1) root.requestAnimationFrame(frame); else { path.remove(); el.classList.add("ix-gone"); resolve(); }
-        }
-        root.requestAnimationFrame(frame);
-      });
-    });
-    return Promise.all(proms);
+    return Promise.all(ids.map(function (id) {
+      var v = scene.vs.filter(function (x) { return x.id === id; })[0], el = scene.els[id];
+      return root.Gfx.drive(el, pathD(v, { queue: scene.queues[id] }), ms, { scale: vehicleScale(v.kind), stop: false })
+        .then(function () { el.classList.add("ix-gone"); });
+    }));
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, reduceMotion() ? Math.min(ms, 300) : ms); }); }
 

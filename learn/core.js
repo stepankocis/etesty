@@ -88,6 +88,7 @@
 
     /** Vykreslí bloky obsahu do el. ctx viz app.js (makeCtx). */
     renderBlocks: function (el, blocks, ctx) {
+      if (root.Gfx) root.Gfx.ensureTextures();
       (blocks || []).forEach(function (b) {
         try { el.appendChild(renderBlock(b, ctx)); }
         catch (e) {

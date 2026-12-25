@@ -116,37 +116,23 @@
   }
 
   /* ================================================================ OSOBY (vlastní piktogramy, bokorys) */
-  /** Ležící osoba na zádech, hlava vlevo. tilt = záklon hlavy ve stupních (kladný = brada nahoru). */
-  function lyingPerson(x, y, o) {
-    o = o || {};
-    var g = s("g", { class: "mi-person", transform: "translate(" + x + " " + y + ")" });
-    var col = o.color || C.victim;
-    g.appendChild(s("rect", { x: 128, y: -6, width: 82, height: 15, rx: 7.5, fill: o.legs || "#5b6372" }));       // nohy
-    g.appendChild(s("rect", { x: 14, y: -12, width: 122, height: 24, rx: 11, fill: col }));                    // trup
-    g.appendChild(s("rect", { x: 30, y: -9, width: 84, height: 9, rx: 4.5, fill: "rgba(255,255,255,.18)" }));   // paže podél těla
-    g.appendChild(s("rect", { x: 206, y: -12, width: 9, height: 21, rx: 4, fill: "#3b3f47" }));                 // boty
-    var head = s("g", { transform: "rotate(" + (-(o.tilt || 0)) + " 6 0)" });
-    head.appendChild(s("rect", { x: 2, y: -6, width: 16, height: 11, rx: 4, fill: C.skin }));                   // krk
-    head.appendChild(s("circle", { cx: -6, cy: -1, r: 13, fill: C.skin, stroke: C.skinLine, "stroke-width": 1 }));
-    head.appendChild(s("path", { d: "M-19 -2 A13 13 0 0 1 -6 -14 L-4 -9 Q-12 -8 -16 4 Z", fill: C.hair }));
-    head.appendChild(s("path", { d: "M-2 -14 l3 -4 l2 4 Z", fill: C.skin }));                                    // nos
-    g.appendChild(head);
-    return g;
+  function strk(d, col, w, cls) { return s("path", { d: d, fill: "none", stroke: col, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round", class: cls || null }); }
+  /** Plynulá sada snímků: el.at(t) prolne sousední snímky (t = číslo snímku, i desetinné). */
+  function sequence(name) {
+    var G = root.Gfx, a = G.frames(name, null, 0), b = G.frames(name, null, 0), out = s("g", { class: "mi-seq" }, a, b);
+    b.style.opacity = 0;
+    out.at = function (t) {
+      var i = Math.floor(t + 1e-6), k = Math.max(0, t - i);
+      a.frame(i);
+      if (k) b.frame(i + 1);
+      b.style.opacity = k;
+    };
+    return out;
   }
-  /** Klečící zachránce (bokorys), ruce směřují k bodu (hx, hy). */
-  function kneelingRescuer(kx, ground, hx, hy, o) {
-    o = o || {};
-    var g = s("g", { class: "mi-rescuer" });
-    var hip = [kx, ground - 34], sh = [o.shx != null ? o.shx : kx - 30, o.shy != null ? o.shy : ground - 74];
-    g.appendChild(s("path", { d: "M" + kx + " " + ground + " L" + (kx + 34) + " " + ground, stroke: "#3b3f47", "stroke-width": 11, "stroke-linecap": "round" }));
-    g.appendChild(s("path", { d: "M" + kx + " " + (ground - 2) + " L" + hip[0] + " " + hip[1], stroke: "#4a5160", "stroke-width": 13, "stroke-linecap": "round" }));
-    g.appendChild(s("path", { d: "M" + hip[0] + " " + hip[1] + " L" + sh[0] + " " + sh[1], stroke: o.color || C.rescuer, "stroke-width": 20, "stroke-linecap": "round" }));
-    g.appendChild(s("path", { d: "M" + sh[0] + " " + sh[1] + " L" + hx + " " + hy, stroke: o.color || C.rescuer, "stroke-width": 8, "stroke-linecap": "round" }));
-    g.appendChild(s("circle", { cx: hx, cy: hy, r: 5, fill: C.skin }));
-    var hd = [sh[0] - 9, sh[1] - 15];
-    g.appendChild(s("circle", { cx: hd[0], cy: hd[1], r: 11, fill: C.skin, stroke: C.skinLine, "stroke-width": 1 }));
-    g.appendChild(s("path", { d: "M" + (hd[0] - 11) + " " + (hd[1] - 1) + " a11 11 0 0 1 20 -6 q-8 1 -12 8 z", fill: C.hair }));
-    return g;
+  /** Jedno stlačení hrudníku na snímcích aid_cpr (0 nahoře, 1 v půli, 2 stlačeno). */
+  function compress(fr) {
+    var id = fr.beat = (fr.beat || 0) + 1;
+    [[0, 1], [45, 2], [190, 1], [250, 0]].forEach(function (q) { setTimeout(function () { if (fr.beat === id) fr.frame(q[1]); }, q[0]); });
   }
 
   /* ================================================================ MiscArt – obrázky do bloků figure */
@@ -168,23 +154,23 @@
   MiscArt.plateFigure = function () {
     var el = svgEl("0 0 640 230", "Zadní tabulka musí být čitelná; zakrytá tabulka je protiprávní");
     function rear(x, ok) {
-      var g = s("g", { transform: "translate(" + x + " 20)" });
-      g.appendChild(s("path", { d: "M20 70 Q30 18 80 14 L200 14 Q250 18 260 70 L270 150 Q270 170 250 170 L30 170 Q10 170 10 150 Z", fill: "#8a96a8" }));
-      g.appendChild(s("path", { d: "M52 66 Q60 32 90 30 L190 30 Q220 32 228 66 Z", fill: "#cfe0f2", opacity: .9 }));
-      g.appendChild(s("rect", { x: 18, y: 86, width: 44, height: 22, rx: 6, fill: "#d43a2f" }));
-      g.appendChild(s("rect", { x: 218, y: 86, width: 44, height: 22, rx: 6, fill: "#d43a2f" }));
-      g.appendChild(s("rect", { x: 30, y: 168, width: 34, height: 26, rx: 6, fill: C.wheel }));
-      g.appendChild(s("rect", { x: 216, y: 168, width: 34, height: 26, rx: 6, fill: C.wheel }));
-      var pl = s("g", { transform: "translate(80 118) scale(.4)" });
+      var g = s("g", { transform: "translate(" + x + " 0)" });
+      var car = s("g", { transform: "translate(140 192) scale(1.14)" }, s("ellipse", { cy: 6, rx: 130, ry: 13, fill: "url(#g-soft)" }), root.Gfx.sprite("carRear", "#8a96a8")), pl = s("g", { transform: "translate(-34 -82.4) scale(.227)" });
       pl.appendChild(plateWithSticker({ x: 0, y: 0, month: 6, year: 2027 }));
-      g.appendChild(pl);
-      if (!ok) { // nosič kol přes tabulku
-        g.appendChild(s("rect", { x: 40, y: 104, width: 200, height: 10, rx: 4, fill: "#3b3f47" }));
-        g.appendChild(s("circle", { cx: 95, cy: 132, r: 34, fill: "none", stroke: "#3b3f47", "stroke-width": 6 }));
-        g.appendChild(s("circle", { cx: 185, cy: 132, r: 34, fill: "none", stroke: "#3b3f47", "stroke-width": 6 }));
-        g.appendChild(s("path", { d: "M95 132 L140 112 L185 132 M140 112 L140 150", stroke: "#3b3f47", "stroke-width": 6, fill: "none" }));
+      car.appendChild(pl);
+      if (!ok) { // kolo na nosiči zakrývá tabulku
+        car.appendChild(strk("M-74 -36 H74", "#2a2e35", 7)); car.appendChild(strk("M-74 -37.6 H74", "#8b929c", 1.6));
+        [-52, 52].forEach(function (cx) {
+          car.appendChild(s("circle", { cx: cx, cy: -72, r: 33, fill: "none", stroke: "#1b1e23", "stroke-width": 4.6 })); car.appendChild(s("circle", { cx: cx, cy: -72, r: 30, fill: "none", stroke: "#b9c0c8", "stroke-width": 1.8 }));
+          for (var a = 0; a < 14; a++) car.appendChild(line(cx, -72, cx + 29.5 * Math.cos(a * Math.PI / 7), -72 + 29.5 * Math.sin(a * Math.PI / 7), { stroke: "#c9ced4", "stroke-width": .6 }));
+          car.appendChild(s("circle", { cx: cx, cy: -72, r: 3, fill: "#737a84" })); car.appendChild(strk("M" + (cx - 9) + " -40 v-9 M" + (cx + 9) + " -40 v-9", "#d43a2f", 3));
+        });
+        car.appendChild(strk("M-52 -72 L-6 -68 L-22 -112 Z M-22 -112 L36 -116 L-6 -68 M36 -122 L38 -112 L52 -72", "#14648c", 5)); car.appendChild(strk("M-51 -73.4 L-7 -69.4 M-21 -113.2 L36 -117.2 M37 -113 L51 -74", "#5eb0df", 1.4));
+        car.appendChild(strk("M-22 -112 L-25 -122 M-34 -124 H-15", "#1b1e23", 4)); car.appendChild(strk("M36 -122 L34 -128 L44 -130 q6 3 1 8", "#1b1e23", 3));
+        car.appendChild(s("circle", { cx: -6, cy: -68, r: 8, fill: "none", stroke: "#737a84", "stroke-width": 2.6 })); car.appendChild(strk("M-6 -68 L2 -56 M-3 -55 h10", "#30353d", 3));
       }
-      var badge = s("g", { transform: "translate(250 6)" });
+      g.appendChild(car);
+      var badge = s("g", { transform: "translate(262 24)" });
       badge.appendChild(s("circle", { cx: 0, cy: 0, r: 17, class: ok ? "mi-ok-fill" : "mi-bad-fill" }));
       badge.appendChild(s("path", { d: ok ? "M-7 0 l5 5 l9 -10" : "M-6 -6 l12 12 M6 -6 l-12 12", stroke: "#fff", "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" }));
       g.appendChild(badge);
@@ -210,8 +196,8 @@
     bars.forEach(function (b, i) {
       var y = 108 + i * 46;
       el.appendChild(txt(20, y + 5, b[0], { anchor: "start", size: 18, weight: 750 }));
-      el.appendChild(s("rect", { x: 170, y: y - 12, width: 300, height: 20, rx: 10, class: "mi-bar-bg" }));
-      el.appendChild(s("rect", { x: 170, y: y - 12, width: 300 * b[2], height: 20, rx: 10, class: b[3] }));
+      el.appendChild(s("rect", { x: 186, y: y - 12, width: 284, height: 20, rx: 10, class: "mi-bar-bg" }));
+      el.appendChild(s("rect", { x: 186, y: y - 12, width: 284 * b[2], height: 20, rx: 10, class: b[3] }));
       el.appendChild(txt(20, y + 25, b[1], { anchor: "start", size: 13.5, weight: 500, cls: "mi-t-muted" }));
     });
     el.appendChild(txt(485, 105, "← pro B / B96 / B+E", { anchor: "start", size: 14, cls: "mi-t-accent" }));
@@ -340,86 +326,22 @@
   MiscArt.bleedFigure = function () { return firstAidArt("press", "0 0 640 200"); };
 
   /* ================================================================ VOZIDLA (bokorys) pro license-groups */
-  function wheel(g, x, y, r) {
-    g.appendChild(s("circle", { cx: x, cy: y, r: r, fill: C.wheel, class: "mi-wheel" }));
-    g.appendChild(s("circle", { cx: x, cy: y, r: r * 0.45, fill: C.hub }));
-  }
+  // [měřítko v jednotkách na metr, souprava zleva doprava (vpředu je poslední), barva]
+  var ART = {
+    moped: [20, ["mopedrider"], "#2f9d5b"], moto125: [18.5, ["motorider"], "#2f6fd4"], moto35: [20, ["motorider"], "#c9362b"], motoA: [21.5, ["motorider"], "#33383f"],
+    car: [18.5, ["car"]], carLight: [15.2, ["trailer", "car"]], carTrailer: [12.2, ["caravan", "car"]], car96: [12.2, ["caravan", "car"]], carHeavy: [11.6, ["caravan", "pickup"], "#c9362b"],
+    van9: [15.5, ["van"]], truck75: [12.9, ["truck75"]], truck: [11.1, ["truck"], "#c9362b"], truckTrailer: [7.4, ["bigTrailer", "truck"], "#c9362b"],
+    minibus: [13, ["minibus"], "#e9b50f"], bus: [10.3, ["bus"], "#2f9d5b"], busTrailer: [8, ["trailer", "bus"], "#2f9d5b"], tractor: [13.6, ["tractor"], "#2f9d5b"]
+  };
+  /** Vykreslené vozidlo nebo souprava do rámečku 120 × 42, vozovka y = 40. */
   function vehicleArt(g, kind, accent) {
-    var col = accent || "#2f6fd4", dark = "#3b4250", glass = "#cfe2f5";
-    function body(d, fill) { g.appendChild(s("path", { d: d, fill: fill || col })); }
-    function win(x, y, w, hh) { g.appendChild(s("rect", { x: x, y: y, width: w, height: hh, rx: 2.5, fill: glass })); }
-    function car(x) {
-      body("M" + (x + 2) + " 34 L" + (x + 2) + " 25 Q" + (x + 4) + " 20 " + (x + 12) + " 19 L" + (x + 18) + " 11 Q" + (x + 21) + " 8 " + (x + 26) + " 8 L" + (x + 38) + " 8 Q" + (x + 43) + " 8 " + (x + 46) + " 12 L" + (x + 52) + " 19 Q" + (x + 60) + " 20 " + (x + 61) + " 25 L" + (x + 61) + " 34 Z");
-      win(x + 20, 11, 9, 7); win(x + 31, 11, 11, 7);
-      wheel(g, x + 15, 34, 5.5); wheel(g, x + 49, 34, 5.5);
-    }
-    function trailer(x, big) {
-      g.appendChild(line(x - 4, 30, x + 4, 30, { stroke: dark, "stroke-width": 2.5 }));
-      if (big) { body("M" + (x + 4) + " 33 L" + (x + 4) + " 10 Q" + (x + 4) + " 5 " + (x + 10) + " 5 L" + (x + 46) + " 5 Q" + (x + 52) + " 5 " + (x + 52) + " 11 L" + (x + 52) + " 33 Z", "#e7e2d6"); win(x + 12, 11, 12, 8); wheel(g, x + 28, 35, 5); }
-      else { body("M" + (x + 4) + " 32 L" + (x + 4) + " 20 L" + (x + 34) + " 20 L" + (x + 34) + " 32 Z", "#9aa3b1"); wheel(g, x + 19, 34, 4.5); }
-    }
-    function moto(x, scale, fill) {
-      var m = s("g", { transform: "translate(" + x + " 0) scale(" + scale + ") translate(0 " + (36 / scale - 36) + ")" });
-      g.appendChild(m);
-      var gg = g; g = m;
-      wheel(g, 8, 30, 7); wheel(g, 44, 30, 7);
-      body("M10 27 L20 16 L34 15 L40 22 L44 27 L36 27 L30 21 L20 22 L16 27 Z", fill || col);
-      body("M18 14 L30 13 Q34 13 33 16 L20 17 Z", dark);
-      g.appendChild(line(38, 15, 44, 30, { stroke: dark, "stroke-width": 2.5 }));
-      g.appendChild(line(36, 12, 40, 15, { stroke: dark, "stroke-width": 2.5, "stroke-linecap": "round" }));
-      g = gg;
-    }
-    switch (kind) {
-      case "moped":
-        wheel(g, 30, 33, 6); wheel(g, 68, 33, 6);
-        body("M30 31 L36 22 Q44 22 50 27 L60 27 L66 12 L70 12 L66 30 Z");
-        body("M38 19 L52 19 Q55 19 54 22 L38 22 Z", dark);
-        break;
-      case "moto125": moto(26, 1, col); break;
-      case "moto35": moto(22, 1.18, col); break;
-      case "motoA": moto(18, 1.32, col); break;
-      case "car": car(28); break;
-      case "carLight": car(6); trailer(67, false); break;
-      case "carTrailer": case "car96": car(2); trailer(63, true); break;
-      case "carHeavy": car(2); trailer(63, true); g.appendChild(s("rect", { x: 66, y: 22, width: 46, height: 3, fill: "#c9a227" })); break;
-      case "van9":
-        body("M22 34 L22 10 Q22 5 28 5 L80 5 Q86 5 90 12 L96 22 L96 34 Z");
-        win(28, 10, 12, 8); win(43, 10, 12, 8); win(58, 10, 12, 8); win(76, 10, 10, 8);
-        wheel(g, 34, 34, 5.5); wheel(g, 84, 34, 5.5);
-        break;
-      case "truck75":
-        body("M18 32 L18 6 L68 6 L68 32 Z", "#d9dde3"); body("M70 32 L70 10 L88 10 L96 20 L96 32 Z");
-        win(78, 13, 10, 7); wheel(g, 32, 34, 5.5); wheel(g, 84, 34, 5.5);
-        break;
-      case "truck":
-        body("M8 32 L8 3 L76 3 L76 32 Z", "#d9dde3"); body("M78 32 L78 6 L96 6 L104 17 L104 32 Z");
-        win(86, 9, 10, 8); wheel(g, 22, 34, 6); wheel(g, 36, 34, 6); wheel(g, 92, 34, 6);
-        break;
-      case "truckTrailer":
-        body("M2 32 L2 6 L44 6 L44 32 Z", "#d9dde3"); wheel(g, 12, 34, 5); wheel(g, 34, 34, 5);
-        g.appendChild(line(44, 28, 52, 28, { stroke: dark, "stroke-width": 2.5 }));
-        body("M52 32 L52 6 L94 6 L94 32 Z", "#d9dde3"); body("M96 32 L96 9 L110 9 L117 18 L117 32 Z");
-        win(103, 12, 8, 7); wheel(g, 64, 34, 5); wheel(g, 108, 34, 5);
-        break;
-      case "minibus":
-        body("M18 34 L18 8 Q18 4 24 4 L84 4 Q92 4 96 12 L100 22 L100 34 Z", "#f0b429");
-        [24, 37, 50, 63].forEach(function (x) { win(x, 9, 11, 9); }); win(80, 9, 11, 9);
-        wheel(g, 32, 34, 5.5); wheel(g, 86, 34, 5.5);
-        break;
-      case "bus": case "busTrailer":
-        var bx = kind === "bus" ? 6 : 2, bl = kind === "bus" ? 108 : 82;
-        body("M" + bx + " 34 L" + bx + " 6 Q" + bx + " 2 " + (bx + 5) + " 2 L" + (bx + bl - 4) + " 2 Q" + (bx + bl) + " 2 " + (bx + bl) + " 7 L" + (bx + bl) + " 34 Z", "#2f9d5b");
-        for (var wx = bx + 6; wx < bx + bl - 12; wx += 13) win(wx, 7, 10, 10);
-        win(bx + bl - 9, 7, 7, 14);
-        wheel(g, bx + 18, 34, 5.5); wheel(g, bx + bl - 18, 34, 5.5);
-        if (kind === "busTrailer") { g.appendChild(line(84, 30, 92, 30, { stroke: dark, "stroke-width": 2.5 })); body("M92 32 L92 18 L118 18 L118 32 Z", "#9aa3b1"); wheel(g, 105, 34, 4.5); }
-        break;
-      case "tractor":
-        body("M30 30 L30 18 L58 18 L60 6 L80 6 L82 20 L94 22 L94 30 Z", "#2f9d5b");
-        win(63, 9, 13, 10);
-        wheel(g, 74, 30, 10); wheel(g, 40, 33, 6);
-        break;
-    }
+    var A = ART[kind], G = root.Gfx, k = A[0] / 100, gap = -3, total = -gap;
+    var ext = A[1].map(function (n) { var S = G.sideExtent(n); total += S[1] - S[0] + gap; return S; });
+    var x = 60 / k - total / 2;
+    A[1].forEach(function (n, i) {
+      g.appendChild(G.sideVehicle(n, { x: (x - ext[i][0]) * k, y: 39.4, scale: A[0], color: accent || A[2] || "#2f6fd4" }));
+      x += ext[i][1] - ext[i][0] + gap;
+    });
     return g;
   }
 
@@ -908,30 +830,50 @@
         return { min: min, winter: true, note: (st.veh === 1 ? "Zimní pneumatiky na všech kolech, " : "Zimní pneumatiky na hnacích nápravách, ") + "nejméně " + min + " mm" + (st.cond === 2 ? ", a to bez ohledu na datum a počasí." : ".") };
       }
       function draw() {
-        var r = req(), d = st.depth, sc = 13, floor = 196, top = floor - d * sc;
+        var r = req(), d = st.depth, sc = 13, floor = 196, top = floor - d * sc, PX = 11, PY = 9; // PX, PY = zkosení (hloubka bloku)
         var sv = svgEl("0 0 640 250", "Řez běhounem pneumatiky, hloubka dezénu " + fmtDec(d, 1) + " mm");
-        sv.appendChild(s("rect", { x: 30, y: floor, width: 580, height: 40, rx: 6, fill: C.tyre }));
-        sv.appendChild(s("rect", { x: 30, y: floor + 26, width: 580, height: 5, fill: "#5d6470" }));            // kordová vrstva
+        function grad(id, stops, horiz) { return s("linearGradient", { id: "mi-tt-" + id, x1: 0, y1: 0, x2: horiz ? 1 : 0, y2: horiz ? 0 : 1 }, stops.map(function (q) { return s("stop", { offset: q[0], "stop-color": q[1] }); })); }
+        sv.appendChild(s("defs", null, grad("rub", [[0, "#4a4f57"], [.12, "#363a41"], [1, "#24272c"]]), grad("base", [[0, "#24272c"], [1, "#2f333a"]]), grad("side", [[0, "#1b1d21"], [1, "#0f1114"]]), grad("top", [[0, "#5d636c"], [1, "#4b5058"]]),
+          grad("steel", [[0, "#8e96a0"], [.35, "#eef1f4"], [.6, "#aab1ba"], [1, "#6d747e"]], true), grad("body", [[0, "#4a525e"], [.5, "#2d333c"], [1, "#1c2026"]])));
+        sv.appendChild(s("path", { d: "M30 " + floor + " H610 V" + (floor + 34) + " Q610 " + (floor + 42) + " 602 " + (floor + 42) + " H38 Q30 " + (floor + 42) + " 30 " + (floor + 34) + " Z", fill: "url(#mi-tt-base)" }));
+        // řez kostrou: dvě vrstvy ocelového nárazníku a textilní kord
+        [[floor + 18, 34, "#c3a06a"], [floor + 25, 38, "#d3b27c"]].forEach(function (q) {
+          sv.appendChild(line(q[1], q[0], 606, q[0], { stroke: "#14161a", "stroke-width": 5.4, "stroke-dasharray": "0 8", "stroke-linecap": "round" })); sv.appendChild(line(q[1] - .4, q[0] - .5, 606, q[0] - .5, { stroke: q[2], "stroke-width": 3.6, "stroke-dasharray": "0 8", "stroke-linecap": "round" }));
+        });
+        sv.appendChild(line(34, floor + 34, 606, floor + 34, { stroke: "#d8d2c2", "stroke-width": 2, "stroke-dasharray": "3 1.6", opacity: .8 }));
         var blocks = [[30, 128], [160, 248], [280, 368], [400, 488], [520, 610]];
         blocks.forEach(function (b, i) {
-          if (d > 0.05) sv.appendChild(s("path", { d: "M" + b[0] + " " + floor + " L" + b[0] + " " + (top + 4) + " Q" + b[0] + " " + top + " " + (b[0] + 4) + " " + top + " L" + (b[1] - 4) + " " + top + " Q" + b[1] + " " + top + " " + b[1] + " " + (top + 4) + " L" + b[1] + " " + floor + " Z", fill: C.tyre }));
-          if (d > 0.4) sv.appendChild(s("rect", { x: b[0] + 6, y: top + 1, width: b[1] - b[0] - 12, height: 3, rx: 1.5, fill: C.tyreHi }));
+          var lean = i === 4 ? 0 : PX, seed = i * 7;
+          if (d <= .05) return;
+          if (lean) { // stěna drážky vzadu a bok bloku
+            sv.appendChild(s("path", { d: "M" + b[1] + " " + (floor + 1) + " V" + floor + " l" + PX + " " + -PY + " H" + (b[1] + 32 + Math.min(PX, 0)) + " V" + (floor + 1) + " Z", fill: "#33383f" }));
+            sv.appendChild(s("path", { d: "M" + b[1] + " " + top + " l" + PX + " " + -PY + " V" + Math.max(top - PY, floor - PY) + " L" + b[1] + " " + floor + " Z", fill: "url(#mi-tt-side)" }));
+          }
+          sv.appendChild(s("path", { d: "M" + b[0] + " " + top + " l" + PX + " " + -PY + " H" + (b[1] + lean) + " L" + b[1] + " " + top + " Z", fill: "url(#mi-tt-top)" }));
+          sv.appendChild(s("rect", { x: b[0], y: top, width: b[1] - b[0], height: floor - top + 1, fill: "url(#mi-tt-rub)" }));
+          sv.appendChild(line(b[0], top + .5, b[1], top + .5, { stroke: "#7b828c", "stroke-width": 1, opacity: .8 }));
+          var sip = Math.min(d, 5) * sc * .72; // lamely
+          for (var x = b[0] + 16; x < b[1] - 8; x += 17) {
+            if (sip > 2) sv.appendChild(s("path", { d: "M" + x + " " + top + " l1.6 " + (sip * .3).toFixed(1) + " l-3 " + (sip * .35).toFixed(1) + " l1.6 " + (sip * .35).toFixed(1) + " M" + x + " " + top + " l" + (PX * .85).toFixed(1) + " " + (-PY * .85).toFixed(1), stroke: "#101215", "stroke-width": 1.3, fill: "none" }));
+          }
+          for (var q = 0; q < 14; q++) { var gx0 = b[0] + 5 + (seed * 13 + q * 29) % (b[1] - b[0] - 10), gy0 = top + 6 + (seed * 17 + q * 23) % Math.max(4, floor - top - 6); if (gy0 < floor) sv.appendChild(s("circle", { cx: gx0, cy: gy0, r: .7, fill: "#6d747d", opacity: .5 })); }
         });
         // TWI (indikátor opotřebení 1,6 mm) v drážce
-        sv.appendChild(s("rect", { x: 132, y: floor - 1.6 * sc, width: 24, height: 1.6 * sc, rx: 2, fill: d <= 1.6 + 0.05 ? C.red : "#3a3f48" }));
-        sv.appendChild(txt(144, floor + 19, "TWI", { size: 13, cls: "mi-tt-twi", weight: 800 }));
+        var worn = d <= 1.6 + 0.05, twi = floor - 1.6 * sc;
+        sv.appendChild(s("path", { d: "M128 " + twi + " l" + PX + " " + -PY + " h21 V" + twi + " Z", fill: worn ? "#e8685d" : "#575d66" }));
+        sv.appendChild(s("rect", { x: 128, y: twi, width: 32, height: 1.6 * sc + 1, fill: worn ? C.red : "#3d424a" }));
+        sv.appendChild(txt(144, floor - 5, "TWI", { size: 12.5, cls: "mi-tt-twi", weight: 800 }));
         // čára minima
         var my = floor - r.min * sc;
         sv.appendChild(line(20, my, 620, my, { class: "mi-minline" }));
         sv.appendChild(s("rect", { x: 468, y: my - 20, width: 152, height: 21, rx: 6, class: "mi-tt-min-bg" }));
         sv.appendChild(txt(544, my - 5, "minimum " + fmtDec(r.min, 1).replace(",0", "") + " mm", { size: 14, anchor: "middle", cls: "mi-t-bad", weight: 750 }));
-        // hloubkoměr
-        var gx = 264;
-        sv.appendChild(s("rect", { x: gx - 7, y: 24, width: 14, height: 54, rx: 3, class: "mi-gauge-body" }));
-        sv.appendChild(s("rect", { x: gx - 1.5, y: 78, width: 3, height: Math.max(0, floor - 78), class: "mi-gauge-pin" }));
-        sv.appendChild(s("rect", { x: gx - 40, y: Math.min(top, floor) - 3, width: 80, height: 5, rx: 2, class: "mi-gauge-body" }));
-        sv.appendChild(s("rect", { x: gx + 16, y: 22, width: 74, height: 30, rx: 8, class: "mi-gauge-lcd" }));
-        sv.appendChild(txt(gx + 53, 44, fmtDec(d, 1) + " mm", { size: 20, weight: 800, cls: "mi-t" }));
+        // digitální hloubkoměr: patka dosedá na bloky, trn na dno drážky
+        var gx = 266, foot = Math.min(top, floor) - 5;
+        L.append(sv, [s("ellipse", { cx: gx + 6, cy: foot + 6, rx: 44, ry: 3, fill: "#000", opacity: .3 }), s("rect", { x: gx - 1.6, y: foot, width: 3.2, height: Math.max(0, floor - foot), fill: "url(#mi-tt-steel)" }),
+          s("rect", { x: gx - 6, y: 58, width: 12, height: Math.max(4, foot - 58), fill: "url(#mi-tt-steel)" }), s("rect", { x: gx - 42, y: foot - 5, width: 84, height: 8, rx: 2, fill: "url(#mi-tt-steel)", stroke: "#5b626c", "stroke-width": .6 }),
+          s("rect", { x: gx - 50, y: 8, width: 100, height: 52, rx: 9, fill: "url(#mi-tt-body)", stroke: "#0f1216", "stroke-width": 1 }), s("rect", { x: gx - 42, y: 14, width: 84, height: 28, rx: 4, fill: "#cdd8c2", stroke: "#11151a", "stroke-width": 1.4 }),
+          txt(gx, 35, fmtDec(d, 1) + " mm", { size: 19, weight: 750, fill: "#1a2119", cls: "mi-tt-lcd" }), s("circle", { cx: gx - 24, cy: 51, r: 3.6, fill: "#d43a2f" }), s("circle", { cx: gx + 24, cy: 51, r: 3.6, fill: "#aab1ba" }), txt(gx, 54, "ON · mm · 0", { size: 6.5, fill: "#c9ced6", cls: "mi-tt-lcd" })]);
         // měřítko
         for (var mmv = 0; mmv <= 9; mmv++) {
           var yy = floor - mmv * sc;
@@ -950,130 +892,116 @@
   });
 
   /* ================================================================ ILUSTRACE PRVNÍ POMOCI */
+  var artId = 0;
+  /** Krajnice silnice: obloha, stromy, tráva, asfalt s okrajovou čárou. */
+  function roadside(el, w, horizon) {
+    L.append(el, [root.Gfx.backdrop({ w: w, y: horizon, h: horizon + 60 }), s("rect", { x: 0, y: horizon - 4, width: w, height: 16, class: "g-grass" }), s("rect", { x: 0, y: horizon + 11, width: w, height: 4, class: "g-verge" }),
+      s("rect", { x: 0, y: horizon + 14, width: w, height: 200, class: "g-asphalt" }), s("rect", { x: 0, y: horizon + 22, width: w, height: 2.4, fill: "var(--g-line)" })]);
+  }
+  function ring(x, y, r) { return s("g", { class: "mi-ring" }, s("circle", { cx: x, cy: y, r: r, class: "mi-ring-b" }), s("circle", { cx: x, cy: y, r: r, class: "mi-ring-a" })); }
   function firstAidArt(name, vb) {
-    var el = svgEl(vb || "0 0 320 190", "Ilustrace: " + name, "mi-fa-art");
-    var ground = 160;
-    el.appendChild(s("rect", { x: 0, y: ground, width: 640, height: 40, class: "mi-floor" }));
-    function person(x, tilt, col) { el.appendChild(lyingPerson(x, ground - 12, { tilt: tilt || 0, color: col })); }
+    var G = root.Gfx, big = !!vb && vb.indexOf("640") !== -1, W = big ? 640 : 320, id = "mi-fa" + (++artId);
+    var LABEL = { safety: "auto s výstražnými světly, trojúhelník a reflexní vesta", unsafe: "hořící auto, nepřibližovat se", bleed: "ležící zraněný silně krvácí ze stehna", press: "zachránce tlačí složenou látkou na krvácející ránu", talk: "zachránce oslovuje ležícího", airway: "zachránce zaklání hlavu a předsouvá čelist", breath: "zachránce naslouchá dechu u úst", phone: "telefon volá 155 s hlasitým odposlechem", cpr: "zachránce stlačuje hrudník", awake: "zraněný sedí zabalený v izotermické fólii, zachránce je u něj", recovery: "zraněný leží v zotavovací poloze" };
+    var el = svgEl(vb || "0 0 320 190", "Ilustrace: " + (LABEL[name] || name), "mi-fa-art");
+    var X = 128, Y = 158, K = 1.14; // počátek a měřítko vykreslených postav
+    function at(x, y) { return [X + x * K, Y + y * K]; }
+    function scene(sprite) { return el.appendChild(s("g", { transform: "translate(" + X + " " + Y + ") scale(" + K + ")" }, typeof sprite === "string" ? G.sprite(sprite) : sprite)); }
+    function label(x, y, a, b, cls) { el.appendChild(txt(x, y, a, { size: 14, weight: 750, cls: cls || "mi-t mi-lab" })); if (b) el.appendChild(txt(x, y + 18, b, { size: 13, cls: "mi-t-muted mi-lab" })); }
+    if (name === "phone") {
+      L.append(el, [s("defs", null, s("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#24385c" }), s("stop", { offset: 1, "stop-color": "#0c1424" })), s("linearGradient", { id: id + "f", x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, "#5c636d"], [.08, "#15181d"], [.92, "#15181d"], [1, "#4a5059"]].map(function (q) { return s("stop", { offset: q[0], "stop-color": q[1] }); }))),
+        s("ellipse", { cx: 160, cy: 181, rx: 62, ry: 6, fill: "url(#g-soft)" }), s("rect", { x: 113, y: 6, width: 94, height: 174, rx: 15, fill: "url(#" + id + "f)" }), s("rect", { x: 117.5, y: 10.5, width: 85, height: 165, rx: 11, fill: "url(#" + id + ")" }), s("rect", { x: 146, y: 14.5, width: 28, height: 6.4, rx: 3.2, fill: "#000" }),
+        txt(127, 21, "12:04", { size: 6, anchor: "start", fill: "#dfe6f2", cls: "mi-ph" }), txt(160, 45, "Záchranná služba", { size: 8.4, weight: 600, fill: "#c3cfe2", cls: "mi-ph" }), txt(160, 76, "155", { size: 30, weight: 800, fill: "#fff", cls: "mi-ph" }), txt(160, 90, "hovor 00:12", { size: 7.6, weight: 550, fill: "#9fb0c9", cls: "mi-ph" }),
+        s("circle", { cx: 139, cy: 114, r: 11, fill: "#2b3a55" }), s("rect", { x: 136.6, y: 107.5, width: 4.8, height: 8, rx: 2.4, fill: "#dfe6f2" }), strk("M133.6 113 q0 5.6 5.4 5.6 t5.4 -5.6 M139 118.6 v2.4", "#dfe6f2", 1.4), txt(139, 133, "mikrofon", { size: 5.6, weight: 550, fill: "#9fb0c9", cls: "mi-ph" }),
+        s("circle", { cx: 181, cy: 114, r: 11, fill: "#fff" }), s("path", { d: "M174.6 111.4 h3 l4 -3.4 v12 l-4 -3.4 h-3 z", fill: "#14203a" }), strk("M184 110.6 q2.6 3.4 0 6.8 M186.6 108.4 q4.4 5.6 0 11.2", "#14203a", 1.4), txt(181, 133, "reproduktor", { size: 5.6, weight: 700, fill: "#fff", cls: "mi-ph" }),
+        s("circle", { cx: 160, cy: 153, r: 13, fill: "#e0382c" }), s("path", { d: "M151.6 156 q-1.6 -5.6 8.4 -5.6 t8.4 5.6 q0 1.8 -1.8 1.5 l-3 -.8 q-1.4 -.4 -1.3 -2.6 q-2.3 -.6 -4.6 0 q.1 2.2 -1.3 2.6 l-3 .8 q-1.8 .3 -1.8 -1.5 z", fill: "#fff" })]);
+      [[214, 1], [106, -1]].forEach(function (q) { [0, 1, 2].forEach(function (i) { el.appendChild(s("path", { d: "M" + (q[0] + q[1] * i * 11) + " " + (62 - i * 7) + " q" + q[1] * (13 + i * 3) + " " + (18 + i * 7) + " 0 " + (36 + i * 14), class: "mi-wave", style: "animation-delay:" + (i * 0.25) + "s" })); }); });
+      return el;
+    }
+    roadside(el, W, big ? 88 : 92);
     switch (name) {
       case "safety": {
-        var car = s("g", { transform: "translate(18 64)" });
-        car.appendChild(s("path", { d: "M8 90 L8 60 Q10 46 30 44 L52 20 Q58 14 70 14 L120 14 Q132 14 140 22 L162 44 Q182 46 184 60 L184 90 Z", fill: "#8a96a8" }));
-        car.appendChild(s("path", { d: "M58 42 L72 24 L96 24 L96 42 Z M104 42 L104 24 L126 24 L142 42 Z", fill: "#cfe2f5" }));
-        car.appendChild(s("circle", { cx: 34, cy: 92, r: 14, fill: C.wheel })); car.appendChild(s("circle", { cx: 158, cy: 92, r: 14, fill: C.wheel }));
-        car.appendChild(s("rect", { x: 176, y: 54, width: 10, height: 12, rx: 3, fill: "#ffb300", class: "mi-blink" }));
-        car.appendChild(s("rect", { x: 6, y: 54, width: 10, height: 12, rx: 3, fill: "#ffb300", class: "mi-blink" }));
-        el.appendChild(car);
-        var tri = s("g", { transform: "translate(262 150)" });
-        tri.appendChild(s("path", { d: "M0 -46 L27 0 L-27 0 Z", fill: "#fff", stroke: "#d43a2f", "stroke-width": 7, "stroke-linejoin": "round" }));
-        tri.appendChild(line(0, 0, -14, 10, { stroke: "#555", "stroke-width": 3 })); tri.appendChild(line(0, 0, 14, 10, { stroke: "#555", "stroke-width": 3 }));
-        el.appendChild(tri);
-        var vest = s("g", { transform: "translate(226 40)" });
-        vest.appendChild(s("path", { d: "M10 0 L22 0 L28 10 L34 0 L46 0 L56 16 L52 54 L4 54 L0 16 Z", fill: "#e7f21b", stroke: "#a7ae12", "stroke-width": 1.5 }));
-        vest.appendChild(s("rect", { x: 3, y: 32, width: 50, height: 6, fill: "#d9dde3" }));
-        el.appendChild(vest);
+        el.appendChild(G.carSide({ x: 132, y: 168, scale: 1.2, color: "#4f74b3" }));
+        var bl = s("g", { class: "mi-blink" });
+        [[139, 128, 17], [300, 132, 17], [252, 122, 10]].forEach(function (b) { bl.appendChild(G.glow(b[0], b[1], b[2], "amber")); bl.appendChild(s("ellipse", { cx: b[0], cy: b[1], rx: b[2] * .2, ry: b[2] * .14, fill: "#ffd27a" })); }); // výstražná světla
+        el.appendChild(bl);
+        el.appendChild(G.sideVehicle("triangle", { x: 50, y: 172, scale: 78 }));
+        L.append(el, [s("rect", { x: 14, y: 12, width: 78, height: 92, rx: 12, class: "mi-fa-card-bg" }), s("g", { transform: "translate(53 58) scale(1.08)" }, G.sprite("vest"))]);
         break;
       }
       case "unsafe": {
-        el.appendChild(s("path", { d: "M90 150 C 60 120, 90 100, 84 66 C 108 86, 112 64, 108 40 C 146 70, 154 110, 130 150 Z", fill: "#f28c28" }));
-        el.appendChild(s("path", { d: "M100 150 C 90 132, 104 120, 104 104 C 116 116, 122 108, 122 96 C 136 118, 134 138, 124 150 Z", fill: "#ffd54a" }));
-        var hand = s("g", { transform: "translate(214 50)" });
-        hand.appendChild(s("circle", { cx: 34, cy: 40, r: 40, class: "mi-bad-fill" }));
-        hand.appendChild(s("path", { d: "M20 64 L20 30 Q20 24 25 24 Q30 24 30 30 L30 20 Q30 14 35 14 Q40 14 40 20 L40 22 Q40 17 45 17 Q50 17 50 23 L50 52 Q50 66 38 70 L28 70 Q22 70 20 64 Z", fill: "#fff" }));
+        el.appendChild(s("defs", null, [["o", [[0, "#ffb03a"], [.45, "#f4711f"], [1, "#d8341b"]]], ["m", [[0, "#ffe58a"], [.6, "#ffab2e"], [1, "#f47a1f"]]], ["i", [[0, "#fffbe2"], [1, "#ffdf6b"]]]].map(function (q) {
+          return s("linearGradient", { id: id + q[0], x1: 0, y1: 1, x2: 0, y2: 0 }, q[1].map(function (c) { return s("stop", { offset: c[0], "stop-color": c[1], "stop-opacity": q[0] === "i" ? 1 : .96 }); }));
+        }), s("radialGradient", { id: id + "s" }, s("stop", { offset: 0, "stop-color": "#2c2f34", "stop-opacity": .78 }), s("stop", { offset: .55, "stop-color": "#3b3f45", "stop-opacity": .45 }), s("stop", { offset: 1, "stop-color": "#4a4e55", "stop-opacity": 0 }))));
+        var smoke = s("g", { class: "mi-smoke" });
+        [[150, 92, 24], [140, 70, 30], [158, 52, 34], [136, 32, 38], [166, 14, 40], [132, 2, 36]].forEach(function (c, i) { smoke.appendChild(s("circle", { cx: c[0], cy: c[1], r: c[2], fill: "url(#" + id + "s)", style: "animation-delay:" + (-i * .55) + "s" })); });
+        el.appendChild(G.carSide({ x: 8, y: 168, scale: 1.2, color: "#7d8694" }));
+        el.appendChild(smoke);
+        el.appendChild(G.glow(148, 112, 62, "amber"));
+        [[146, 134, 1, 0], [166, 137, .62, .3], [126, 126, .55, .5]].forEach(function (q) {
+          var fire = s("g", { transform: "translate(" + q[0] + " " + q[1] + ") scale(" + q[2] + ")" });
+          [["o", 1], ["m", .68], ["i", .4]].forEach(function (l, i) {
+            fire.appendChild(s("g", { transform: "scale(" + l[1] + ")" }, s("path", { class: "mi-flame", style: "animation-delay:" + (-q[3] - i * .17) + "s", fill: "url(#" + id + l[0] + ")", d: "M-24 0 C-38 -20 -22 -30 -26 -56 C-12 -46 -10 -58 -4 -84 C12 -64 6 -50 16 -58 C32 -38 36 -16 23 0 Q0 7 -24 0 Z" })));
+          });
+          el.appendChild(fire);
+        });
+        var hand = s("g", { transform: "translate(262 56)" });
+        L.append(hand, [s("circle", { r: 40, fill: "#fff" }), s("circle", { r: 37, class: "mi-bad-fill" }), s("path", { d: "M-13 22 L-14 -8 Q-14 -13 -9.6 -13 Q-5.4 -13 -5.2 -8 V-19 Q-5 -24 -.8 -24 Q3.4 -24 3.4 -19 V-17 Q3.8 -21.4 7.8 -21 Q11.8 -20.6 11.8 -16 V-8 Q12.4 -11.4 15.8 -11 Q19 -10.4 18.8 -6 L18 10 Q17 24 4 26 H-3 Q-10 26 -13 22 Z M-13 10 Q-22 0 -23.6 -3 Q-24.4 -7.6 -20 -7.6 Q-17 -7 -13.6 -2 Z", fill: "#fff" }), strk("M-5.2 -8 V2 M3.4 -17 V1 M11.8 -9 V2", "#b3261c", 1.6)]);
         el.appendChild(hand);
         break;
       }
-      case "bleed":
-        person(40, 0);
-        el.appendChild(s("path", { d: "M120 140 q-4 8 0 12 q4 -4 0 -12 z M132 138 q-4 9 0 13 q4 -4 0 -13 z M108 142 q-3 6 0 9 q3 -3 0 -9 z", fill: C.blood }));
-        el.appendChild(s("ellipse", { cx: 122, cy: 158, rx: 26, ry: 4, fill: C.blood, opacity: .8 }));
-        el.appendChild(txt(240, 60, "!", { size: 64, weight: 900, cls: "mi-t-bad" }));
-        break;
-      case "press": {
-        var big = vb && vb.indexOf("640") !== -1;
-        var gx = big ? 170 : 20;
-        var arm = s("g", { transform: "translate(" + gx + " 0)" });
-        arm.appendChild(s("rect", { x: 10, y: 112, width: 250, height: 30, rx: 15, fill: C.skin, stroke: C.skinLine }));
-        arm.appendChild(s("path", { d: "M100 112 q4 10 0 30", stroke: C.blood, "stroke-width": 5, fill: "none" }));
-        arm.appendChild(s("rect", { x: 74, y: 98, width: 58, height: 18, rx: 5, fill: C.cloth, stroke: "#c8bca2" }));
-        arm.appendChild(s("path", { d: "M60 98 Q60 70 80 64 L130 64 Q150 66 150 86 L146 100 Z", fill: C.skin, stroke: C.skinLine }));
-        arm.appendChild(s("path", { d: "M84 64 L84 46 M104 64 L104 42 M124 64 L124 46", stroke: C.skinLine, "stroke-width": 1.5 }));
-        arm.appendChild(s("rect", { x: 70, y: 14, width: 60, height: 36, rx: 10, fill: C.rescuer }));
-        arm.appendChild(s("path", { d: "M100 2 L100 34 M90 24 L100 36 L110 24", class: "mi-arrow-bold" }));
-        el.appendChild(arm);
-        if (big) {
-          el.appendChild(txt(80, 60, "TLAK", { size: 22, weight: 900, cls: "mi-t-bad" }));
-          el.appendChild(txt(80, 82, "hned", { size: 14, weight: 700, cls: "mi-t-muted" }));
-          el.appendChild(txt(540, 60, "prsty · dlaň", { size: 13, weight: 700, cls: "mi-t-muted" }));
-          el.appendChild(txt(540, 78, "složený oděv", { size: 13, weight: 700, cls: "mi-t-muted" }));
-        }
+      case "bleed": {
+        scene("aid_bleed");
+        var w = at(39, -13);
+        el.appendChild(ring(w[0], w[1], 23));
+        L.append(el, [s("g", { transform: "translate(" + w[0] + " 58)" }, s("path", { d: "M0 -27 L28 21 H-28 Z", class: "mi-bad-fill", "stroke-linejoin": "round", stroke: "#fff", "stroke-width": 3 }), txt(0, 15, "!", { size: 34, weight: 900, fill: "#fff", cls: "mi-ph" }))]);
         break;
       }
-      case "talk":
-        person(70, 0);
-        el.appendChild(kneelingRescuer(36, ground, 60, 128, { shx: 30, shy: 86 }));
-        var bub = s("g", { transform: "translate(150 26)" });
-        bub.appendChild(s("path", { d: "M0 10 Q0 0 10 0 L150 0 Q160 0 160 10 L160 40 Q160 50 150 50 L40 50 L22 66 L26 50 L10 50 Q0 50 0 40 Z", class: "mi-bubble" }));
-        bub.appendChild(txt(80, 31, "Slyšíte mě?", { size: 16, weight: 750 }));
+      case "press": {
+        if (big) { X = 288; Y = 160; K = 1.55; }
+        scene("aid_press");
+        var p = at(37, -20);
+        el.appendChild(ring(p[0], p[1], big ? 26 : 22));
+        if (big) {
+          L.append(el, [txt(92, 64, "TLAK", { size: 26, weight: 900, cls: "mi-t-bad mi-lab" }), txt(92, 84, "hned", { size: 15, weight: 700, cls: "mi-t mi-lab" })]);
+          label(552, 60, "prsty, dlaň", "nebo složený oděv");
+        } else label(262, 44, "tlačit hned", "prsty, dlaň, látka");
+        break;
+      }
+      case "talk": {
+        scene("aid_talk");
+        var bub = s("g", { transform: "translate(140 14)" });
+        bub.appendChild(s("path", { d: "M0 12 Q0 0 12 0 H152 Q164 0 164 12 V38 Q164 50 152 50 H12 Q2 50 .4 42 L-24 48 L0 28 Z", class: "mi-bubble" }));
+        bub.appendChild(txt(82, 32, "Slyšíte mě?", { size: 18, weight: 750 }));
         el.appendChild(bub);
         break;
+      }
       case "airway":
-        person(70, 24);
-        el.appendChild(kneelingRescuer(30, ground, 58, 132, { shx: 24, shy: 90 }));
-        el.appendChild(s("path", { d: "M84 104 q16 -18 34 -6", class: "mi-arrow" }));
-        el.appendChild(s("path", { d: "M112 92 l8 6 l-9 3", class: "mi-arrow" }));
-        el.appendChild(txt(230, 60, "záklon hlavy", { size: 13, cls: "mi-t-muted" }));
-        el.appendChild(txt(230, 78, "+ předsunutí čelisti", { size: 13, cls: "mi-t-muted" }));
+        scene("aid_airway");
+        el.appendChild(strk("M" + at(-60, -30).join(" ") + " Q" + at(-88, -30).join(" ") + " " + at(-86, -4).join(" ") + " m-6 -8 l6 9 l8 -7", null, 3, "mi-arrow mi-arrow-hi"));
+        el.appendChild(strk("M" + at(-46, -26).join(" ") + " l14 -20 m-10 2 l10 -2 l1 10", null, 3, "mi-arrow mi-arrow-hi"));
+        label(240, 44, "záklon hlavy", "+ předsunutí čelisti");
         break;
       case "breath":
-        person(70, 20);
-        el.appendChild(kneelingRescuer(26, ground, 110, 150, { shx: 52, shy: 108 }));
-        [0, 1, 2].forEach(function (i) { el.appendChild(s("path", { d: "M" + (62 + i * 8) + " " + (126 - i * 2) + " q6 -8 0 -16", class: "mi-wave", style: "animation-delay:" + (i * 0.25) + "s" })); });
-        el.appendChild(txt(232, 60, "slyším a cítím", { size: 13, cls: "mi-t-muted" }));
-        el.appendChild(txt(232, 78, "dech (max. 10 s)", { size: 13, cls: "mi-t-muted" }));
+        scene("aid_breath");
+        [0, 1, 2].forEach(function (i) { var q = at(-68 - i * 7, -16 - i * 2); el.appendChild(s("path", { d: "M" + q[0] + " " + q[1] + " q" + (-7 - i * 2) + " " + (-8 - i * 2) + " 0 " + (-17 - i * 4), class: "mi-wave", style: "animation-delay:" + (i * 0.25) + "s" })); });
+        label(240, 44, "slyším a cítím dech", "nejvýš 10 s");
         break;
-      case "phone": {
-        var ph = s("g", { transform: "translate(118 18)" });
-        ph.appendChild(s("rect", { x: 0, y: 0, width: 84, height: 140, rx: 14, class: "mi-phone" }));
-        ph.appendChild(s("rect", { x: 7, y: 16, width: 70, height: 104, rx: 6, class: "mi-phone-screen" }));
-        ph.appendChild(txt(42, 68, "155", { size: 28, weight: 900, cls: "mi-t-bad" }));
-        ph.appendChild(s("circle", { cx: 42, cy: 98, r: 12, class: "mi-ok-fill" }));
-        ph.appendChild(s("path", { d: "M36 94 q2 8 12 8", stroke: "#fff", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }));
-        el.appendChild(ph);
-        [0, 1].forEach(function (i) { el.appendChild(s("path", { d: "M" + (214 + i * 12) + " 50 q14 18 0 36", class: "mi-wave", style: "animation-delay:" + (i * 0.3) + "s" })); });
+      case "cpr": {
+        var fr = G.frames("aid_cpr", null, 0);
+        scene(fr);
+        if (!reduced()) { var alive = 0, timer = setInterval(function () { if (el.isConnected) { alive = 1; compress(fr); } else if (alive || ++alive > 20) clearInterval(timer); }, 545); } // 110 stlačení za minutu
+        el.appendChild(txt(246, 46, "30 : 2", { size: 26, weight: 900, cls: "mi-t-bad mi-lab" }));
+        el.appendChild(txt(246, 66, "100–120/min", { size: 14, weight: 700, cls: "mi-t mi-lab" }));
         break;
       }
-      case "cpr":
-        person(36, 18);
-        var res = kneelingRescuer(140, ground, 96, 134, { shx: 100, shy: 84 });
-        res.setAttribute("class", "mi-rescuer mi-push");
-        el.appendChild(res);
-        el.appendChild(txt(250, 50, "30 : 2", { size: 22, weight: 900, cls: "mi-t-bad" }));
-        el.appendChild(txt(250, 72, "100–120/min", { size: 13, cls: "mi-t-muted" }));
+      case "awake":
+        scene("aid_awake");
+        label(262, 40, "sledovat", "nedávat pít");
         break;
-      case "awake": {
-        var p = s("g", { transform: "translate(110 40)" });
-        p.appendChild(s("path", { d: "M0 120 L0 70 Q0 50 20 50 L44 50 Q60 50 62 70 L66 120 Z", fill: C.victim }));
-        p.appendChild(s("path", { d: "M-8 120 Q-6 76 30 70 Q70 74 74 120 Z", fill: "#c0c7cf", opacity: .85 }));
-        p.appendChild(s("circle", { cx: 32, cy: 30, r: 18, fill: C.skin, stroke: C.skinLine }));
-        p.appendChild(s("path", { d: "M14 28 a18 18 0 0 1 34 -6 q-12 -2 -20 6 z", fill: C.hair }));
-        p.appendChild(s("path", { d: "M26 38 q6 4 12 0", stroke: "#7a4a2a", "stroke-width": 1.8, fill: "none" }));
-        el.appendChild(p);
-        el.appendChild(txt(250, 60, "sledovat", { size: 13, cls: "mi-t-muted" }));
-        el.appendChild(txt(250, 78, "nedávat pít", { size: 13, cls: "mi-t-muted" }));
+      case "recovery":
+        X = 132; scene("aid_recovery");
+        label(246, 44, "na boku", "volné dýchací cesty");
         break;
-      }
-      case "recovery": {
-        var rp = s("g", { transform: "translate(40 0)" });
-        rp.appendChild(s("path", { d: "M40 138 Q30 118 60 112 L150 112 Q170 114 170 130 L170 148 L40 148 Z", fill: C.victim }));
-        rp.appendChild(s("path", { d: "M160 128 L206 108 L232 136", stroke: "#5b6372", "stroke-width": 15, "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }));
-        rp.appendChild(s("path", { d: "M166 142 L238 146", stroke: "#5b6372", "stroke-width": 14, "stroke-linecap": "round" }));
-        rp.appendChild(s("circle", { cx: 34, cy: 122, r: 15, fill: C.skin, stroke: C.skinLine }));
-        rp.appendChild(s("path", { d: "M20 118 a15 15 0 0 1 26 -10 q-10 0 -14 10 z", fill: C.hair }));
-        rp.appendChild(s("path", { d: "M58 120 L40 142", stroke: C.victimD, "stroke-width": 10, "stroke-linecap": "round" }));
-        el.appendChild(rp);
-        break;
-      }
     }
     return el;
   }
@@ -1147,22 +1075,21 @@
       el.appendChild(wrap);
       // scéna
       var sv = svgEl("0 0 320 190", "Zachránce stlačuje hrudník ležícího", "mi-cpr-scene");
-      sv.appendChild(s("rect", { x: 0, y: 160, width: 320, height: 30, class: "mi-floor" }));
-      sv.appendChild(lyingPerson(36, 148, { tilt: 18 }));
-      var chest = s("ellipse", { cx: 96, cy: 136, rx: 18, ry: 5, class: "mi-cpr-chest" });
-      sv.appendChild(chest);
-      var resc = kneelingRescuer(140, 160, 96, 134, { shx: 100, shy: 84 });
-      resc.setAttribute("class", "mi-rescuer mi-cpr-body");
-      sv.appendChild(resc);
+      roadside(sv, 320, 92);
+      var press = root.Gfx.frames("aid_cpr", null, 0), breathe = root.Gfx.sprite("aid_give");
+      press.classList.add("mi-cpr-press"); breathe.classList.add("mi-cpr-give");
+      sv.appendChild(s("g", { transform: "translate(120 160) scale(1.12)" }, breathe, press));
       // hloubka
-      var depth = s("g", { transform: "translate(240 22)" });
-      depth.appendChild(s("rect", { x: 0, y: 0, width: 14, height: 100, rx: 7, class: "mi-bar-bg" }));
-      depth.appendChild(s("rect", { x: 0, y: 50, width: 14, height: 22, rx: 4, class: "mi-depth-ok" }));
-      depth.appendChild(txt(7, -7, "hloubka", { size: 10, cls: "mi-t-muted" }));
-      depth.appendChild(txt(22, 58, "≈ 5 cm", { anchor: "start", size: 12, weight: 800 }));
-      depth.appendChild(txt(22, 74, "2 palce", { anchor: "start", size: 10.5, cls: "mi-t-muted" }));
+      var depth = s("g", { transform: "translate(228 30)" });
+      depth.appendChild(s("rect", { x: -13, y: -24, width: 93, height: 112, rx: 10, class: "mi-fa-card-bg" }));
+      depth.appendChild(s("rect", { x: 0, y: 0, width: 14, height: 80, rx: 7, class: "mi-bar-bg" }));
+      depth.appendChild(s("rect", { x: 0, y: 46, width: 14, height: 20, rx: 4, class: "mi-depth-ok" }));
+      depth.appendChild(s("path", { d: "M-7 -4.5 L0 0 L-7 4.5 Z M21 -4.5 L14 0 L21 4.5 Z M0 0 H14", class: "mi-cpr-depth" }));
+      depth.appendChild(txt(33, -10, "hloubka", { size: 11, cls: "mi-t-muted" }));
+      depth.appendChild(txt(26, 54, "≈ 5 cm", { anchor: "start", size: 13, weight: 800 }));
+      depth.appendChild(txt(26, 70, "2 palce", { anchor: "start", size: 11.5, cls: "mi-t-muted" }));
       sv.appendChild(depth);
-      var pulse = s("circle", { cx: 96, cy: 128, r: 22, class: "mi-cpr-pulse" });
+      var pulse = s("circle", { cx: 94, cy: 135, r: 22, class: "mi-cpr-pulse" });
       sv.appendChild(pulse);
       var stage = h("div", { class: "w-stage mi-cpr-stage" }, sv);
       // panel
@@ -1202,7 +1129,8 @@
       }
       function beatAnim() {
         wrap.classList.remove("beat"); void wrap.offsetWidth; wrap.classList.add("beat");
-        setTimeout(function () { wrap.classList.remove("beat"); }, 140);
+        setTimeout(function () { wrap.classList.remove("beat"); }, 170);
+        if (!reduced()) compress(press);
       }
       function advance() {
         if (st.phase === "breath") return;
@@ -1250,6 +1178,7 @@
       }
       function drawCount() {
         L.clear(countEl);
+        wrap.classList.toggle("is-breath", st.phase === "breath");
         if (st.phase === "breath") {
           countEl.appendChild(h("div", { class: "mi-cpr-big breath", text: "2 vdechy" }));
           countEl.appendChild(h("div", { class: "mi-muted", text: "záklon hlavy, ucpat nos, normální vdech asi 1 s · " + (st.breathT ? "zbývá " + st.breathT : "a hned zpět na hrudník") }));
@@ -1279,27 +1208,19 @@
   });
 
   /* ================================================================ WIDGET: recovery-position (zotavovací poloha, pohled shora) */
-  // Klouby: hlava, ramena (n = blíž k zachránci, f = dál), lokty, ruce, kyčle, kolena, chodidla; zachránce: ruce rL, rR.
-  var RP_POSES = [
-    { hd: [200, 46], sn: [228, 82], sf: [172, 82], en: [240, 126], ef: [160, 126], hn: [244, 168], hf: [156, 168], pn: [216, 172], pf: [184, 172], kn: [215, 226], kf: [185, 226], fn: [214, 282], ff: [186, 282], rL: [300, 120], rR: [300, 170], w: 1 },
-    { hd: [200, 46], sn: [228, 82], sf: [172, 82], en: [272, 84], ef: [160, 126], hn: [274, 42], hf: [156, 168], pn: [216, 172], pf: [184, 172], kn: [215, 226], kf: [185, 226], fn: [214, 282], ff: [186, 282], rL: [276, 50], rR: [276, 90], w: 1 },
-    { hd: [200, 46], sn: [228, 82], sf: [172, 82], en: [272, 84], ef: [204, 112], hn: [274, 42], hf: [222, 56], pn: [216, 172], pf: [184, 172], kn: [215, 226], kf: [185, 226], fn: [214, 282], ff: [186, 282], rL: [228, 52], rR: [300, 160], w: 1 },
-    { hd: [200, 46], sn: [228, 82], sf: [172, 82], en: [272, 84], ef: [204, 112], hn: [274, 42], hf: [222, 56], pn: [216, 172], pf: [184, 172], kn: [215, 226], kf: [182, 206], fn: [214, 282], ff: [196, 244], rL: [228, 52], rR: [186, 204], w: 1 },
-    { hd: [214, 48], sn: [226, 84], sf: [210, 80], en: [270, 86], ef: [236, 100], hn: [274, 44], hf: [234, 58], pn: [214, 172], pf: [202, 170], kn: [212, 228], kf: [248, 192], fn: [210, 282], ff: [244, 242], rL: [236, 64], rR: [252, 196], w: 0.45 },
-    { hd: [222, 48], sn: [226, 84], sf: [212, 80], en: [270, 86], ef: [240, 102], hn: [274, 44], hf: [238, 56], pn: [214, 172], pf: [204, 170], kn: [212, 228], kf: [262, 176], fn: [210, 282], ff: [262, 236], rL: [300, 120], rR: [300, 170], w: 0.45 }
-  ];
+  // Vykreslená sekvence aidtop: krok n = snímek 6·n, mezi nimi jsou přechodové polohy. mark = zvýrazněná místa [x, y, poloměr], arrow = směr pohybu.
   var RP_STEPS = [
-    { t: "Připravte se", d: "Klekněte si vedle postiženého. Natáhněte mu obě nohy a sundejte brýle, pokud je má.", hi: [] },
-    { t: "Bližší paže do pravého úhlu", d: "Paži blíž k vám položte od těla v pravém úhlu, loket ohnutý a dlaň nahoru.", hi: ["armN"] },
-    { t: "Vzdálenější ruka ke tváři", d: "Vzdálenější paži přeložte přes hrudník a hřbet jeho ruky přiložte k jeho tváři na vaší straně. Držte ji tam.", hi: ["armF"] },
-    { t: "Pokrčte vzdálenější nohu", d: "Druhou rukou chyťte vzdálenější nohu nad kolenem a pokrčte ji, chodidlo zůstává na zemi.", hi: ["legF"] },
-    { t: "Přetočte ho k sobě na bok", d: "Tahem za koleno přetočte postiženého k sobě na bok. Ruka pod tváří podpírá hlavu.", hi: ["legF", "body"] },
-    { t: "Upravte a kontrolujte", d: "Horní nohu upravte tak, aby kyčel i koleno byly v pravém úhlu. Mírně zakloňte hlavu, ať zůstanou volné dýchací cesty. Pravidelně kontrolujte dýchání; když přestane dýchat, otočte ho na záda a zahajte resuscitaci.", hi: ["head", "legF"] }
+    { t: "Připravte se", d: "Klekněte si vedle postiženého. Natáhněte mu obě nohy a sundejte brýle, pokud je má.", mark: [] },
+    { t: "Bližší paže do pravého úhlu", d: "Paži blíž k vám položte od těla v pravém úhlu, loket ohnutý a dlaň nahoru.", mark: [[52, -72, 15]], arrow: "M41 8 Q60 -4 62 -42" },
+    { t: "Vzdálenější ruka ke tváři", d: "Vzdálenější paži přeložte přes hrudník a hřbet jeho ruky přiložte k jeho tváři na vaší straně. Držte ji tam.", mark: [[9, -67, 14]], arrow: "M-38 -6 Q-44 -52 -22 -66" },
+    { t: "Pokrčte vzdálenější nohu", d: "Druhou rukou chyťte vzdálenější nohu nad kolenem a pokrčte ji, chodidlo zůstává na zemi.", mark: [[-17, 26, 14]], arrow: "M-34 74 Q-42 52 -34 34" },
+    { t: "Přetočte ho k sobě na bok", d: "Tahem za koleno přetočte postiženého k sobě na bok. Ruka pod tváří podpírá hlavu.", mark: [[41, 6, 14]], arrow: "M-44 -14 H-20" },
+    { t: "Upravte a kontrolujte", d: "Horní nohu upravte tak, aby kyčel i koleno byly v pravém úhlu. Mírně zakloňte hlavu, ať zůstanou volné dýchací cesty. Pravidelně kontrolujte dýchání; když přestane dýchat, otočte ho na záda a zahajte resuscitaci.", mark: [[4, -69, 17], [44, 4, 14]] }
   ];
   L.widget("recovery-position", {
     title: "Zotavovací (stabilizovaná) poloha",
     mount: function (el) {
-      var cur = 0, pose = JSON.parse(JSON.stringify(RP_POSES[0])), raf = 0;
+      var cur = 0, pos = 0, run = 0;
       var wrap = h("div", { class: "mi-rp" });
       el.appendChild(wrap);
       var stage = h("div", { class: "w-stage mi-rp-stage" });
@@ -1310,62 +1231,33 @@
       wrap.appendChild(h("div", { class: "mi-rp-grid" }, stage, h("div", null, dots, info, h("div", { class: "btn-row" }, prev, next))));
       var dotBtns = RP_STEPS.map(function (x, i) { return h("button", { type: "button", class: "mi-rp-dot", "aria-label": "Krok " + (i + 1) + ": " + x.t, text: String(i + 1), onclick: function () { goTo(i); } }); });
       L.append(dots, dotBtns);
-      var sv = svgEl("40 10 320 290", "Zotavovací poloha, krok 1", "mi-rp-svg");
+      var sv = svgEl("-66 -90 190 192", "Zotavovací poloha, krok 1", "mi-rp-svg");
       stage.appendChild(sv);
 
-      function seg(a, b, w, cls) { return s("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], "stroke-width": w, class: cls, "stroke-linecap": "round" }); }
-      function render(p) {
-        L.clear(sv);
-        var hi = RP_STEPS[cur].hi;
-        function hc(k) { return hi.indexOf(k) !== -1 ? " hi" : ""; }
-        sv.appendChild(s("rect", { x: 60, y: 16, width: 280, height: 284, rx: 22, class: "mi-rp-mat" }));
-        // zachránce (shora): kolena + tělo vpravo
-        var rx = 322;
-        sv.appendChild(s("ellipse", { cx: rx + 6, cy: 145, rx: 22, ry: 44, class: "mi-rp-rescuer" }));
-        sv.appendChild(s("circle", { cx: rx + 6, cy: 101, r: 12, fill: C.skin, stroke: C.skinLine }));
-        sv.appendChild(s("path", { d: "M" + (rx - 5) + " 99 a12 12 0 0 1 22 -4 q-9 1 -13 8 z", fill: C.hair }));
-        sv.appendChild(s("path", { d: "M" + (rx + 6) + " 112 L" + p.rL[0] + " " + p.rL[1], class: "mi-rp-rarm" }));
-        sv.appendChild(s("path", { d: "M" + (rx + 6) + " 178 L" + p.rR[0] + " " + p.rR[1], class: "mi-rp-rarm" }));
-        // nohy
-        sv.appendChild(seg(p.pn, p.kn, 17, "mi-rp-leg")); sv.appendChild(seg(p.kn, p.fn, 15, "mi-rp-leg"));
-        sv.appendChild(seg(p.pf, p.kf, 17, "mi-rp-leg" + hc("legF"))); sv.appendChild(seg(p.kf, p.ff, 15, "mi-rp-leg" + hc("legF")));
-        // trup
-        var torso = [p.sf, p.sn, p.pn, p.pf];
-        sv.appendChild(s("polygon", { points: poly(torso), class: "mi-rp-torso" + hc("body"), "stroke-width": 20 + 10 * p.w, "stroke-linejoin": "round" }));
-        // paže
-        sv.appendChild(seg(p.sn, p.en, 12, "mi-rp-arm" + hc("armN"))); sv.appendChild(seg(p.en, p.hn, 11, "mi-rp-arm" + hc("armN")));
-        sv.appendChild(s("circle", { cx: p.hn[0], cy: p.hn[1], r: 6.5, fill: C.skin, stroke: C.skinLine }));
-        sv.appendChild(s("circle", { cx: (p.sn[0] + p.sf[0]) / 2, cy: (p.sn[1] + p.sf[1]) / 2 - 12, r: 9, fill: C.skin }));
-        sv.appendChild(s("circle", { cx: p.hd[0], cy: p.hd[1], r: 19, fill: C.skin, stroke: C.skinLine, class: hc("head") ? "mi-rp-headhi" : null }));
-        sv.appendChild(s("path", { d: "M" + (p.hd[0] - 19) + " " + (p.hd[1] - 2) + " a19 19 0 0 1 38 0 q-19 -10 -38 0 z", fill: C.hair }));
-        sv.appendChild(seg(p.sf, p.ef, 12, "mi-rp-arm" + hc("armF"))); sv.appendChild(seg(p.ef, p.hf, 11, "mi-rp-arm" + hc("armF")));
-        sv.appendChild(s("circle", { cx: p.hf[0], cy: p.hf[1], r: 6.5, fill: C.skin, stroke: C.skinLine }));
-        // ruce zachránce
-        sv.appendChild(s("circle", { cx: p.rL[0], cy: p.rL[1], r: 7, class: "mi-rp-rhand" }));
-        sv.appendChild(s("circle", { cx: p.rR[0], cy: p.rR[1], r: 7, class: "mi-rp-rhand" }));
-        sv.appendChild(txt(330, 210, "vy", { size: 12, cls: "mi-t-muted" }));
-        sv.setAttribute("aria-label", "Zotavovací poloha, krok " + (cur + 1) + ": " + RP_STEPS[cur].t);
+      var body = sequence("aidtop"), marks = s("g", { class: "mi-rp-marks" });
+      L.append(sv, [s("rect", { x: -66, y: -90, width: 190, height: 192, class: "g-grass" }), body, marks, txt(104, 20, "vy", { size: 11, weight: 800, cls: "mi-t mi-lab" })]);
+      function drawMarks() {
+        var st = RP_STEPS[cur];
+        L.clear(marks);
+        st.mark.forEach(function (m) { marks.appendChild(ring(m[0], m[1], m[2])); });
+        if (st.arrow) {
+          var n = st.arrow.match(/-?[\d.]+/g).map(Number), end = /H/.test(st.arrow) ? [n[2], n[1]] : n.slice(-2), from = /H/.test(st.arrow) ? n : n.slice(-4, -2);
+          var a = Math.atan2(end[1] - from[1], end[0] - from[0]) * 180 / Math.PI;
+          L.append(marks, [strk(st.arrow, null, 5, "mi-rp-arrow-b"), strk(st.arrow, null, 2.6, "mi-rp-arrow"), s("path", { d: "M6 0 L-4 -5.5 L-4 5.5 Z", class: "mi-rp-tip", transform: "translate(" + end + ") rotate(" + a.toFixed(1) + ")" })]);
+        }
+        sv.setAttribute("aria-label", "Zotavovací poloha, krok " + (cur + 1) + ": " + st.t);
       }
       function goTo(i) {
         if (i < 0 || i >= RP_STEPS.length) return;
-        var from = JSON.parse(JSON.stringify(pose)), to = RP_POSES[i];
+        var from = pos, to = i * 6, id = ++run;
         cur = i;
         drawInfo();
-        cancelAnimationFrame(raf);
-        if (reduced()) { pose = JSON.parse(JSON.stringify(to)); render(pose); return; }
-        var t0 = null, dur = 650;
-        function frame(ts) {
-          if (!el.isConnected) return;
-          if (t0 == null) t0 = ts;
-          var k = Math.min(1, (ts - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-          Object.keys(to).forEach(function (key) {
-            if (key === "w") pose.w = from.w + (to.w - from.w) * e;
-            else pose[key] = [from[key][0] + (to[key][0] - from[key][0]) * e, from[key][1] + (to[key][1] - from[key][1]) * e];
-          });
-          render(pose);
-          if (k < 1) raf = requestAnimationFrame(frame);
-        }
-        raf = requestAnimationFrame(frame);
+        L.clear(marks);
+        root.Gfx.tween(sv, reduced() ? 0 : 700 + 200 * Math.abs(to - from) / 6, function (k) {
+          if (id !== run) return;
+          pos = from + (to - from) * (k * k * (3 - 2 * k));
+          body.at(pos);
+        }).then(function () { if (id === run) { pos = to; body.at(to); drawMarks(); } });
       }
       function drawInfo() {
         L.clear(info);
@@ -1376,7 +1268,7 @@
         prev.disabled = cur === 0; next.disabled = cur === RP_STEPS.length - 1;
       }
       drawInfo();
-      render(pose);
+      drawMarks();
       wrap.appendChild(h("p", { class: "w-note", html: "Pohled shora, vy klečíte vpravo. Při podezření na poranění páteře s postiženým hýbejte jen tolik, kolik je nutné k udržení volných dýchacích cest." }));
     }
   });

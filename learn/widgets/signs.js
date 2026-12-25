@@ -476,7 +476,7 @@
     { codes: ["A24", "C15a"], asks: [["Varuje před náledím.", "A24"], ["Přikazuje zimní výbavu bez ohledu na datum.", "C15a"]],
       diff: "Vločka v trojúhelníku = výstraha. Auto s vločkou v modrém kruhu = příkaz." },
     { codes: ["B18", "B19"], asks: [["Nesmí sem vozidla s výbušninami nebo hořlavinami.", "B18"], ["Nesmí sem vozidla s nákladem, který může znečistit vodu.", "B19"]],
-      diff: "Oranžová tabulka = nebezpečný náklad. Vozidlo s kapkami = ohrožení vody a životního prostředí." },
+      diff: "Vozidlo s oranžovou zádí = nebezpečný náklad. Oranžová cisterna nad modrými vlnami = ohrožení vody a životního prostředí." },
     { codes: ["A2a", "A2b"], asks: [["Dvojitá zatáčka – první je vpravo.", "A2a"], ["Dvojitá zatáčka – první je vlevo.", "A2b"]],
       diff: "Čtěte symbol zdola: kam se stočí jako první, to rozhoduje." }
   ];
@@ -575,7 +575,7 @@
       var slider = h("input", { type: "range", min: 0, max: 100, step: 1, value: 0, "aria-label": "Poloha vozidla na silnici" });
       var playBtn = h("button", { type: "button", class: "btn small", text: "▶ Projet" });
       var out = h("div", { class: "sg-val-out", "aria-live": "polite" });
-      var car = null;
+      var car = null, shown = null;
       var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       SCEN.forEach(function (sc) {
@@ -595,10 +595,20 @@
         var svg = s("svg", { viewBox: "0 0 " + W + " 220", class: "g-svg", role: "img", "aria-label": "Silnice se značkami: " + cur.label });
         svg.appendChild(s("rect", { x: 0, y: 0, width: W, height: 220, class: "g-grass" }));
         cur.items.forEach(function (it) {
-          if (it.junction) svg.appendChild(s("rect", { x: px(it.x) - 22, y: 0, width: 44, height: 220, class: "g-asphalt" }));
-          if (it.field) svg.appendChild(s("path", { d: "M" + (px(it.x) - 9) + " " + (RY - 24) + " L" + (px(it.x) - 14) + " 0 L" + (px(it.x) + 14) + " 0 L" + (px(it.x) + 9) + " " + (RY - 24) + " Z", fill: "#b08a5a", opacity: 0.85 }));
+          if (it.junction) L.append(svg, [s("rect", { x: px(it.x) - 24.6, y: 0, width: 49.2, height: 220, class: "g-verge" }), s("rect", { x: px(it.x) - 22, y: 0, width: 44, height: 220, class: "g-asphalt" }), s("path", { d: "M" + px(it.x) + " 0 V" + (RY - 32) + " M" + px(it.x) + " " + (RY + 32) + " V220", class: "g-line", "stroke-dasharray": "14 12" })]);
+          if (it.field) { // polní cesta: vyježděné koleje v trávě
+            var fx = px(it.x);
+            L.append(svg, [s("path", { d: "M" + (fx - 10) + " " + (RY - 22) + " Q" + (fx - 6) + " 60 " + (fx - 22) + " 0 H" + (fx + 8) + " Q" + (fx + 18) + " 60 " + (fx + 10) + " " + (RY - 22) + " Z", class: "g-gravel" }), s("path", { d: "M" + fx + " " + (RY - 26) + " Q" + (fx + 6) + " 60 " + (fx - 7) + " 0", stroke: "#7d9a55", "stroke-width": 4.5, fill: "none", opacity: .7, class: "g-dimmable" }),
+              s("path", { d: "M" + (fx - 6) + " " + (RY - 24) + " Q" + (fx - 1) + " 60 " + (fx - 14) + " 0 M" + (fx + 6) + " " + (RY - 24) + " Q" + (fx + 12) + " 60 " + (fx + 1) + " 0", stroke: "#4a3a28", "stroke-width": 3.4, fill: "none", opacity: .28 })]);
+          }
         });
-        svg.appendChild(s("rect", { x: 0, y: RY - 24, width: W, height: 48, class: "g-asphalt" }));
+        if (window.Gfx) {
+          [[70, 40, 17, 0], [128, 92, 12, 2], [190, 30, 14, 1], [262, 74, 18, 0], [372, 46, 15, 2], [410, 100, 11, 1], [560, 36, 18, 1], [600, 92, 13, 0], [664, 56, 16, 2], [340, 204, 10, 0], [690, 204, 11, 1]].forEach(function (t) {
+            var clear = cur.items.every(function (it) { return Math.abs(px(it.x) - t[0] * W / 720) > t[2] + (it.junction ? 28 : it.field ? 22 : 30); });
+            if (clear) svg.appendChild(window.Gfx.tree({ x: t[0] * W / 720, y: t[1], r: t[2], kind: t[3] }));
+          });
+          svg.appendChild(window.Gfx.road({ x: 0, y: RY - 24, w: W, h: 48, edge: "verge" }));
+        } else svg.appendChild(s("rect", { x: 0, y: RY - 24, width: W, height: 48, class: "g-asphalt" }));
         svg.appendChild(s("line", { x1: 0, y1: RY, x2: W, y2: RY, class: "g-line", "stroke-dasharray": "14 12" }));
         cur.items.forEach(function (it) {
           if (it.junction) {
@@ -606,7 +616,7 @@
           }
           if (it.sign) {
             var x = px(it.x), y = RY + 30;
-            svg.appendChild(s("line", { x1: x, y1: y + 6, x2: x, y2: 216, stroke: "#7d838c", "stroke-width": 3 }));
+            svg.appendChild(s("rect", { x: x - 1.7, y: y + 6, width: 3.4, height: 210 - y, fill: "url(#g-metal) #7d838c" }));
             var yy = y;
             it.sign.forEach(function (code) {
               var d = L.signs[code], isWide = d && /^(IZ|IS)/.test(code);
@@ -623,11 +633,14 @@
         svgWrap.appendChild(svg);
       }
       function update() {
-        if (window.Gfx) car.setAttribute("transform", "translate(" + px(pos) + " " + (RY + 12) + ") rotate(90)");
+        if (window.Gfx) window.Gfx.pose(car, px(pos), RY + 12, 90);
         else car.setAttribute("transform", "translate(" + px(pos) + " " + (RY + 2) + ")");
         var active = cur.rules.filter(function (r) { return pos >= r.from && pos < r.to; });
         var last = null;
         cur.events.forEach(function (e) { if (pos >= e.x) last = e; });
+        var key = cur.id + active.map(function (r) { return r.code; }) + (last ? last.x : "");
+        if (key === shown) return; // přepisuje se jen při změně (čtečky by jinak hlásily každý snímek)
+        shown = key;
         L.clear(out);
         var list = h("ul", { class: "sg-val-list" });
         if (active.length) active.forEach(function (r) {
@@ -637,16 +650,24 @@
         out.appendChild(h("div", { class: "sg-val-now" }, h("b", { text: "Teď platí:" }), list));
         out.appendChild(h("p", { class: "sg-val-event", text: last ? last.text : "Posuňte vozidlo jezdcem nebo stiskněte „Projet“." }));
       }
-      function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn.textContent = "▶ Projet"; }
+      function stop() { timer = null; if (car) car.classList.remove("g-braking"); playBtn.textContent = "▶ Projet"; }
       playBtn.addEventListener("click", function () {
         if (timer) return stop();
         if (pos >= 100) pos = 0;
         if (reduce) { pos = Math.min(100, pos + 10); slider.value = pos; update(); return; }
         playBtn.textContent = "❚❚ Zastavit";
-        timer = setInterval(function () {
-          pos = Math.min(100, pos + 0.5); slider.value = pos; update();
-          if (pos >= 100) stop();
-        }, 40);
+        var v = 0, last = 0, me = timer = {}; // plynulý rozjezd, na konci zabrzdí
+        requestAnimationFrame(function frame(t) {
+          if (timer !== me) return;
+          if (!el.isConnected) return stop();
+          var dt = last ? Math.min(.05, (t - last) / 1000) : 0, want = pos > 88 ? 1.5 + (100 - pos) * 1.05 : 13;
+          last = t;
+          v += Math.max(-22 * dt, Math.min(9 * dt, want - v));
+          car.classList.toggle("g-braking", want < 13);
+          pos = Math.min(100, pos + v * dt); slider.value = pos; update();
+          if (pos >= 99.9) { pos = 100; update(); return stop(); }
+          requestAnimationFrame(frame);
+        });
       });
       slider.addEventListener("input", function () { stop(); pos = Number(slider.value); update(); });
 

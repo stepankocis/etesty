@@ -50,7 +50,9 @@
   <script src="../logic.js"></script>
   <script src="taxonomy.js"></script>
   <script src="core.js"></script>
+  <script src="sprites.js"></script>
   <script src="gfx.js"></script>
+  <script src="signs-symbols.js"></script>
   <script src="signs-lib.js"></script>
   <script src="signs-data.js"></script>
   <script src="rightofway.js"></script>
@@ -115,6 +117,23 @@
       svg.appendChild(G.pedestrian({ x: 160, y: 300, cane: true }));
       svg.appendChild(G.route("M220 300 C220 230 200 222 120 222", { color: "#e8742a" }));
       gal.appendChild(h("div", { class: "w-stage", style: "max-width:420px" }, svg));
+      var sheet = G.svg(400, 240, { y: -10 }); // vzorník: lidé ze všech stran, vozidla, okolí
+      sheet.appendChild(L.s("rect", { x: 0, y: -10, width: 400, height: 130, class: "g-asphalt" }));
+      sheet.appendChild(L.s("rect", { x: 0, y: 120, width: 400, height: 110, class: "g-grass" }));
+      [0, 90, 180, -90].forEach(function (a, i) {
+        for (var k = 0; k < 5; k++) sheet.appendChild(G.pedestrian({ x: 16 + i * 88 + k * 16, y: 26, angle: a, look: k, color: ["#7a4fc9", "#c0392b", "#1f9aa8", "#e9b50f", "#2f9d5b"][k] }));
+        sheet.appendChild(G.pedestrian({ x: 20 + i * 88, y: 66, angle: a, child: true, color: "#e0464b" }));
+        sheet.appendChild(G.pedestrian({ x: 44 + i * 88, y: 66, angle: a, cane: true, color: "#3a3f47" }));
+        sheet.appendChild(G.pedestrian({ x: 70 + i * 88, y: 66, angle: a, reflective: true, color: "#2b2f3a" }));
+      });
+      sheet.appendChild(G.bike({ x: 20, y: 98 })); sheet.appendChild(G.bike({ x: 60, y: 98, angle: 90, scale: 1.6 }));
+      sheet.appendChild(G.moto({ x: 100, y: 98 })); sheet.appendChild(G.moto({ x: 140, y: 98, angle: 90, scale: 1.6, color: "#e8742a" }));
+      sheet.appendChild(G.car({ x: 200, y: 98, angle: 90 })); sheet.appendChild(G.car({ x: 260, y: 98, angle: 90, color: G.COLORS.ambulance, ambulance: true, beacon: true }));
+      sheet.appendChild(G.bus({ x: 336, y: 98, angle: 90 }));
+      sheet.appendChild(G.tree({ x: 30, y: 160, r: 20 })); sheet.appendChild(G.tree({ x: 72, y: 170, r: 14 }));
+      sheet.appendChild(G.house({ x: 100, y: 136, w: 90, h: 56 })); sheet.appendChild(G.house({ x: 206, y: 136, w: 110, h: 56, flat: true }));
+      sheet.appendChild(G.dog({ x: 340, y: 160, angle: 90 })); sheet.appendChild(G.ball(366, 164, 4));
+      gal.appendChild(h("div", { class: "w-stage" }, sheet));
     } else {
       var names = P.get("w") ? P.get("w").split(",") : Object.keys(L.widgets);
       if (!names.length) gal.appendChild(h("p", { text: "Žádné widgety zatím nejsou registrované." }));

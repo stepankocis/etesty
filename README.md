@@ -37,8 +37,8 @@ python3 tools/build_dist.py --precompress   # also writes .gz/.br next to text f
 
 Then upload the **contents** of `dist/` (about 340 MB, mostly `media/`). The build doesn't change any source file. It needs Python 3 and, optionally, `ffprobe` (image sizes) and `esbuild` or `npx` (minification). Without them it still works, just with less optimization. What the build does:
 
-- **5 requests instead of 35** on the first visit. That's about 130 kB with brotli or 185 kB with gzip, down from about 490 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) the home screen is usable after 1.5 s instead of 3.5 s. Styles go into one file. Scripts become `data` (the questions) and `app`. Both are `defer` in `<head>`, so they download while the page is parsed.
-- The **Učení** widgets and text (about 180 kB compressed, ~85 % of the code) go in a separate `learn` file. It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
+- **5 requests instead of 35** on the first visit. That's about 130 kB with brotli or 185 kB with gzip, down from about 1.5 MB with gzip for the development version. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) the home screen is usable after 1.5 s instead of 3.5 s. Styles go into one file. Scripts become `data` (the questions) and `app`. Both are `defer` in `<head>`, so they download while the page is parsed.
+- The **Učení** widgets and text go in a separate `learn` file (about 1.1 MB compressed, 0.85 MB of it rendered pictures). It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
 - The questions are stored as UTF-8 instead of `\uXXXX` escapes (−20 % raw). Images get `width` and `height`, so the page doesn't jump while they load.
 - Only media the questions actually reference are copied (as hardlinks when possible).
 - File names in `assets/` contain a content hash. They can be cached forever, and every rebuild changes the names, so visitors never get a stale mix.
@@ -111,6 +111,8 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 | `tools/build_dist.py` | builds the deployable `dist/` (see Deployment) |
 | `dist/` | generated output for the web server, don't edit |
 | `tests/selftest.js` | logic test (Node) |
-| `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared top-down graphics), `signs-lib.js` and `signs-data.js` (custom-drawn road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
+| `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared graphics and motion), `sprites.js` (generated: rendered vehicles, people, trees and surfaces), `signs-symbols.js` (generated: sign symbols), `signs-lib.js` and `signs-data.js` (road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
+| `tools/render/` | Python + Blender sources of the rendered pictures → `learn/sprites.js`. Needed only when you change a picture; see `learn/AGENTS.md`. |
+| `tools/signs/` | traces the official sign symbols (`symbols.json`) → `learn/signs-symbols.js`; needs `potrace` and `ffmpeg` |
 | `tools/tag_questions.py` | maps questions to topics (`learn/tags.js`; manual fixes in `tools/tag_overrides.json`); `build_data.py` runs it automatically |
 | `tests/learn.test.js` | consistency test for the Učení section (Node) |
