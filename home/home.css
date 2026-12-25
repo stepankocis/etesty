@@ -1,0 +1,128 @@
+/* Úvodní stránka: jízda obcí Nanečisto. 3D obraz je přilepený za textem, kapitoly se posouvají normálně. */
+.drive { --d-ink: #101f30; --d-muted: #33475c; --d-veil: 226, 235, 241; position: relative; color: var(--d-ink); background: linear-gradient(#b9d0e0, #dbe6ec 48%, #7d8b8f 62%, #59656d); }
+[data-theme="dark"] .drive { --d-ink: #fff; --d-muted: #cfdcf0; --d-veil: 5, 16, 40; background: linear-gradient(#0a2150, #1d4c8f 50%, #14263f 56%, #0c1524); }
+.drive-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden; }
+.drive-canvas { display: block; width: 100%; height: 100%; opacity: 1; transition: opacity .5s; }
+.drive.is-loading .drive-canvas { opacity: 0; }
+/* Závoj mlhy pod textem; kapitola se značkou ho na mobilu nepotřebuje nahoře */
+.drive-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(var(--d-veil), .82), rgba(var(--d-veil), .60) 26%, rgba(var(--d-veil), 0) 56%); transition: opacity .4s; }
+.drive[data-ch="0"] .drive-scrim { opacity: .55; }
+.drive[data-ch="2"] .drive-scrim { opacity: .9; }
+
+.ch { position: relative; z-index: 1; pointer-events: none; }
+.ch-text > *, .tryq { pointer-events: auto; }
+.ch-hero { height: 175vh; height: 175svh; }
+.ch-exam { height: 270vh; height: 270svh; }
+.ch-signs { height: 260vh; height: 260svh; }
+.ch-cross { height: 330vh; height: 330svh; }
+.ch-brake { height: 280vh; height: 280svh; }
+.ch-end { height: 210vh; height: 210svh; }
+.ch-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding-block: calc(var(--bar) + 8px) 32px; }
+.ch-text { width: min(27rem, 40vw); }
+.ch h2 { font-size: clamp(2rem, 3.7vw, 3.4rem); line-height: 1.04; }
+.ch p { margin: var(--s4) 0 0; font-size: 1.14rem; line-height: 1.48; color: var(--d-muted); text-wrap: pretty; }
+.ch .btn-row { margin-top: var(--s5); }
+.ch .textlink { color: var(--d-ink); }
+.ch .ch-more { margin-top: var(--s4); }
+.ch :focus-visible { outline-color: var(--d-ink); }
+
+/* Úvod: nadpis přes celou šířku oblohy, auto pod ním, text vlevo dole */
+.ch-hero .ch-pin { align-items: stretch; }
+.ch-hero .ch-text { width: 100%; display: flex; flex-direction: column; }
+.ch-hero h1 { font-size: min(9.05vw, 7.2rem); line-height: .95; white-space: nowrap; margin-left: -.045em; padding-top: clamp(4px, 2.4vh, 28px); }
+.ch-hero .lead { margin-top: auto; max-width: 21em; font-size: 1.24rem; color: var(--d-ink); }
+.btn.glass { border-color: currentColor; color: var(--d-ink); }
+.btn.glass:hover { background: var(--d-ink); border-color: var(--d-ink); color: rgb(var(--d-veil)); }
+.drive-hint { display: flex; align-items: center; gap: 12px; opacity: var(--hint, 1); }
+.ch .drive-hint { font-size: 1rem; margin-top: var(--s5); color: var(--d-ink); }
+.drive-hint-road { flex: none; width: 5px; height: 38px; background: repeating-linear-gradient(var(--mark) 0 10px, transparent 10px 14px); }
+[data-theme="light"] .drive-hint-road { background: repeating-linear-gradient(#fff 0 10px, transparent 10px 14px); }
+
+/* Otázka u značky */
+.tryq { margin-top: var(--s5); }
+.ch .tryq-q { margin: 0 0 var(--s3); font-weight: 600; font-size: 1.24rem; color: var(--d-ink); }
+.tryq-answers { display: grid; gap: var(--s2); }
+.tryq-a { min-height: 56px; padding: 12px 18px; text-align: left; line-height: 1.35; font-weight: 500; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); transition: border-color .15s; }
+.tryq-a:hover:not([disabled]) { border-color: var(--accent); }
+.tryq-a[disabled] { cursor: default; color: var(--muted); }
+.tryq-a.ok { background: var(--good-soft); border-color: var(--good); color: var(--ink); }
+.tryq-a.ko { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); }
+.ch .tryq-out { min-height: 3em; margin-top: var(--s3); font-weight: 600; color: var(--d-ink); }
+
+/* Pořadí na křižovatce: rozsvěcí se, jak auta odjíždějí */
+.order { list-style: none; counter-reset: o; margin: var(--s5) 0 var(--s2); padding: 0; display: grid; gap: var(--s3); }
+.order li { counter-increment: o; display: grid; grid-template-columns: 44px 1fr; column-gap: var(--s4); align-items: center; color: var(--d-muted); transition: color .3s; }
+.order li::before { content: counter(o); grid-row: 1 / 3; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 2px solid currentColor; font-weight: 700; font-size: 1.2rem; transition: background .3s, color .3s; }
+.order b { font-weight: 700; line-height: 1.2; color: var(--d-ink); }
+.order span { font-size: 1.02rem; line-height: 1.35; }
+.order b, .order span { transition: opacity .35s; }
+.drive:not(.no-3d) .order li:not(.on) b, .drive:not(.no-3d) .order li:not(.on) span { opacity: 0; }
+.order li.on::before { background: var(--mark); border-color: var(--mark); color: #14181d; }
+.drive-tags { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.drive-tag { position: absolute; left: 0; top: 0; padding: 5px 12px; border-radius: 7px; font-weight: 700; font-size: .98rem; line-height: 1.25; white-space: nowrap; background: #fff; color: #101f30; will-change: transform; }
+.drive-tag.blue { background: #0b4ea8; color: #fff; } .drive-tag.yellow { background: #f6c500; }
+
+.seg.on-road { margin-top: var(--s5); border-color: var(--d-ink); }
+.seg.on-road button { color: var(--d-ink); min-height: 44px; }
+.seg.on-road button[aria-pressed="true"] { background: var(--mark); color: #14181d; }
+
+/* Skladba zkoušky */
+.mix { padding-block: var(--s9) var(--s5); }
+.mix h2 { font-size: clamp(1.9rem, 4vw, 3rem); max-width: 19em; }
+.mixroad { display: flex; gap: 6px; margin: var(--s6) 0 var(--s5); padding: 0 18px; height: 96px; align-items: center; background: var(--road); border-radius: var(--radius-sm); }
+.mixgroup { display: flex; gap: 6px; height: 100%; align-items: center; transition: opacity .2s; }
+.mixgroup i { height: 10px; background: var(--road-line); transform-origin: 0 50%; transition: transform .45s var(--ease); transition-delay: calc(var(--n) * 32ms); }
+.mix.wait .mixgroup i { transform: scaleX(0); }
+.mixgroup:first-child i { background: var(--mark); }
+.mixlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 var(--s6); }
+.mixlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto 2ch; gap: var(--s3); align-items: baseline; padding: var(--s3) 0; border-bottom: 1px solid var(--line-strong); transition: opacity .2s; }
+.mixlist b { font-weight: 600; }
+.mixlist span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mixlist .sum { font-weight: 700; color: var(--ink); text-align: right; }
+.mix .dim { opacity: .28; }
+
+/* Na výšku: text nahoře na obloze, scéna pod ním */
+@media (max-aspect-ratio: 19/20) {
+  .drive-scrim { background: linear-gradient(rgba(var(--d-veil), .86), rgba(var(--d-veil), .66) 34%, rgba(var(--d-veil), 0) 56%); }
+  .drive[data-ch="0"] .drive-scrim { opacity: .5; }
+  .drive[data-ch="2"] .drive-scrim { background: linear-gradient(0deg, rgba(var(--d-veil), .9), rgba(var(--d-veil), .7) 50%, rgba(var(--d-veil), 0) 74%); }
+  .ch-pin { align-items: flex-start; padding-top: calc(var(--bar) + 14px); }
+  .ch-text { width: min(34rem, 100%); }
+  .ch h2 { font-size: clamp(1.75rem, 7.4vw, 3rem); }
+  .ch p { font-size: 1.05rem; margin-top: var(--s3); }
+  .ch-hero h1 { white-space: normal; font-size: min(14.4vw, 7rem); padding-top: 0; }
+  .ch-hero .lead { margin-top: var(--s4); font-size: 1.12rem; }
+  .ch-hero .btn-row { margin-top: var(--s4); }
+  .ch-hero .drive-hint { margin-top: auto; }
+  .ch-signs .ch-pin { align-items: flex-end; padding-bottom: 22px; }
+  .tryq { margin-top: var(--s4); }
+  .tryq-a { padding: 10px 14px; font-size: 1rem; min-height: 48px; }
+  .ch .tryq-out { min-height: 2.9em; }
+  .order { margin-top: var(--s4); gap: var(--s2); }
+  .order li, .order li::before { --w: 34px; }
+  .order li { grid-template-columns: 34px 1fr; column-gap: var(--s3); }
+  .order li::before { width: 34px; height: 34px; font-size: 1rem; }
+  .order span { font-size: .95rem; }
+}
+@media (max-width: 720px) {
+  .mixroad { height: 64px; padding: 0 10px; gap: 3px; } .mixgroup { gap: 3px; } .mixgroup i { height: 7px; }
+  .btn.big { min-height: 54px; padding-inline: 22px; font-size: 1.05rem; }
+}
+/* Nízké okno (telefon na šířku) */
+@media (max-height: 560px) and (min-aspect-ratio: 19/20) {
+  .ch h2 { font-size: 1.6rem; } .ch p { font-size: .98rem; margin-top: var(--s2); } .ch-text { width: 42vw; }
+  .ch-hero h1 { font-size: 5.7vw; } .ch-hero .lead { max-width: 24em; font-size: 1.04rem; } .drive-hint, .ch-cross .order span { display: none; }
+  .tryq { margin-top: var(--s3); } .tryq-a { min-height: 44px; padding: 6px 12px; font-size: .92rem; }
+}
+
+/* Bez WebGL: stojící snímek a kapitoly bez dlouhého posouvání */
+.drive.no-3d .drive-canvas, .drive.no-3d .drive-tags { display: none; }
+.drive.no-3d .drive-stage { background: url("poster-day.avif") 50% 50% / cover; }
+[data-theme="dark"] .drive.no-3d .drive-stage { background-image: url("poster-night.avif"); }
+.drive.no-3d .drive-hint { display: none; }
+.drive.no-3d .drive-scrim { opacity: 1; }
+.drive.no-3d .ch { height: auto; }
+.drive.no-3d .ch-pin { position: static; height: auto; min-height: 100vh; min-height: 100svh; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-hero, .ch-exam, .ch-signs, .ch-cross, .ch-brake, .ch-end { height: 130vh; height: 130svh; }
+}

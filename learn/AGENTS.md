@@ -19,7 +19,7 @@ Výklad pravidel + vlastní interaktivní vizualizace, provázané s otázkami t
 | `tools/console.sh` | JS chyby při načtení: `tools/console.sh "learn/gallery.html?w=x"` |
 | `app.js` | views `learn` a `topic`, odkazy „Proč? → téma“, směrování přes adresy `#/uceni/<id>` s historií prohlížeče (needitovat bez koordinace) |
 
-**Nasazení (`tools/build_dist.py`):** v `dist/` se z `learn/` načítají hned jen `taxonomy.js`, `core.js` a `tags.js`; vše ostatní (gfx, značky, rightofway, widgets/*, content/*) přijde jako samostatný soubor až při otevření Učení. Mimo obrazovky Učení proto na tyto soubory nespoléhejte. Nové soubory v `learn/` přidané do `index.html` build zařadí mezi odložené automaticky.
+**Nasazení (`tools/build_dist.py`):** v `dist/` se z `learn/` načítají hned jen `taxonomy.js`, `core.js` a `tags.js`; vše ostatní (gfx, značky, rightofway, widgets/*, content/*) přijde jako samostatný soubor až při otevření Učení. Mimo obrazovky Učení proto na tyto soubory nespoléhejte. Nové soubory v `learn/` přidané do `index.html` build zařadí mezi odložené automaticky. Úvodní stránka (`home/`) má vlastní odložený soubor se 3D scénou a z `learn/` za běhu nic nepoužívá; po změně značek nebo stromů pro ni spusťte `node tools/home_world.js`.
 
 Pořadí skriptů je v `index.html` a `learn/gallery.html` (taxonomy → core → sprites → gfx → signs-symbols → signs-lib → signs-data → rightofway → tags → widgets/* → content/* → app). **Soubory nepřidávejte do index.html** – použijte svoje přidělené soubory.
 

@@ -6,7 +6,8 @@ Použití:  python3 tools/build_dist.py [--precompress] [--no-minify] [--out DIR
 Co dělá:
   * JS: data.js zvlášť (UTF-8 místo \\uXXXX, doplněné rozměry médií), jádro aplikace v jednom souboru
     a Učení (widgety + výklad, ~85 % kódu) jako samostatný soubor, který se načte až při otevření Učení.
-  * CSS: všechny styly v jednom souboru.
+    Stejně tak 3D scéna úvodní stránky (home/scene.js a její podklady): stáhne se až po vykreslení textu.
+  * CSS: všechny styly v jednom souboru; písma a obrázky, na které odkazují, se kopírují do assets/ s hashem v názvu.
   * Minifikace přes esbuild (lokální `esbuild`, jinak `npx esbuild`); když není k dispozici, přeskočí se.
   * Názvy assets/*.js|css obsahují hash obsahu → smí se cachovat napořád (immutable).
   * Do dist/media kopíruje jen média, na která data odkazují (hardlink, když to jde).
@@ -31,6 +32,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESBUILD_VERSION = "0.24.2"
 # Soubory z learn/, které aplikace potřebuje hned (domovská obrazovka, odkazy „Proč? → téma“).
 LEARN_EAGER = {"learn/taxonomy.js", "learn/core.js", "learn/tags.js"}
+# 3D scéna úvodní stránky; home/home.js (texty a rozvržení) zůstává v hlavním souboru.
+SCENE = {"home/car-data.js", "home/world-data.js", "home/scene.js"}
+# Písma, která jsou vidět hned po otevření: stáhnou se souběžně se styly, aby text neproblikl.
+PRELOAD_FONTS = ("special-gothic", "special-gothic-expanded")
 TEXT_EXT = (".html", ".js", ".css", ".svg", ".json")
 
 
@@ -188,6 +193,7 @@ AddType image/avif .avif
 AddType image/svg+xml .svg
 AddType text/javascript .js
 AddType video/mp4 .mp4
+AddType font/woff2 .woff2
 AddCharset utf-8 .html .js .css .svg
 
 <IfModule mod_deflate.c>
@@ -204,11 +210,12 @@ AddCharset utf-8 .html .js .css .svg
   <FilesMatch "\\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\\.[0-9a-f]{10}\\.(js|css)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
   <FilesMatch "\\.(avif|mp4)$">
     Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # Soubory s hashem (assets/) až po médiích: pozdější pravidlo platí.
+  <FilesMatch "\\.[0-9a-f]{10}\\.(js|css|woff2|avif)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "\\.svg$">
     Header set Cache-Control "public, max-age=604800"
@@ -254,7 +261,10 @@ def main():
     def bundle(files):
         return "\n;\n".join(read(f) for f in files) + "\n"
 
-    eager = [s for s in scripts if s != "data.js" and not (s.startswith("learn/") and s not in LEARN_EAGER)]
+    if not SCENE <= set(scripts):
+        sys.exit("index.html neobsahuje soubory 3D scény (home/) – nečekaná struktura.")
+    eager = [s for s in scripts if s != "data.js" and s not in SCENE and not (s.startswith("learn/") and s not in LEARN_EAGER)]
+    scene = [s for s in scripts if s in SCENE]
     lazy = [s for s in scripts if s.startswith("learn/") and s not in LEARN_EAGER]
 
     assets = {}
@@ -265,14 +275,39 @@ def main():
         assets[name + "." + ext] = fname
         return fname
 
+    fonts = {}
+
+    def styles_with_assets(files):
+        """Spojí styly a soubory z url(…) zkopíruje do assets/ (vedle výsledného stylu) s hashem v názvu."""
+        def one(rel):
+            def repl(m):
+                ref = m.group(2)
+                if ref.startswith(("#", "data:")):
+                    return m.group(0)
+                src = os.path.normpath(os.path.join(ROOT, os.path.dirname(rel), ref))
+                with open(src, "rb") as fh:
+                    raw = fh.read()
+                stem, ext = os.path.splitext(os.path.basename(src))
+                fname = "%s.%s%s" % (stem, hashlib.sha256(raw).hexdigest()[:10], ext)
+                shutil.copy2(src, os.path.join(out, "assets", fname))
+                if ext == ".woff2":
+                    fonts[stem] = "assets/" + fname
+                return 'url("%s")' % fname
+            return re.sub(r'url\((["\']?)([^)"\']+)\1\)', repl, read(rel))
+        return "\n".join(one(f) for f in files) + "\n"
+
     questions = load_questions()
     data_js = emit("data", "js", build_data(questions, os.path.join(out, "media")))
     app_js = emit("app", "js", minify(bundle(eager), "js", cmd))
     learn_js = emit("learn", "js", minify(bundle(lazy), "js", cmd)) if lazy else None
-    css = emit("style", "css", minify(bundle(styles).replace("\n;\n", "\n"), "css", cmd))
+    scene_js = emit("scene", "js", minify(bundle(scene), "js", cmd))
+    css = emit("style", "css", minify(styles_with_assets(styles), "css", cmd))
+    shutil.copy2(os.path.join(ROOT, "fonts", "OFL.txt"), os.path.join(out, "assets", "fonts-OFL.txt"))
 
     # index.html: jeden styl, dva odložené skripty v <head>, Učení na vyžádání.
-    head_tags = ['<link rel="stylesheet" href="%s">' % css]
+    head_tags = ['<link rel="preload" as="font" type="font/woff2" href="%s" crossorigin>' % fonts[f] for f in PRELOAD_FONTS]
+    head_tags.append('<link rel="stylesheet" href="%s">' % css)
+    head_tags.append('<meta name="et-scene-chunk" content="%s">' % scene_js)
     if learn_js:
         head_tags.append('<meta name="et-learn-chunk" content="%s">' % learn_js)
     head_tags.append('<script defer src="%s"></script>' % data_js)
@@ -289,6 +324,7 @@ def main():
     page = re.sub(r'<link rel="stylesheet" href="[^"]+">', repl_style, html)
     page = re.sub(r'[ \t]*<script src="[^"]+"></script>\n', "", page)
     page = re.sub(r"[ \t]*<!-- Učení: pořadí[^>]*-->\n", "", page)
+    page = re.sub(r"[ \t]*<!-- Úvodní stránka:[^>]*-->\n", "", page)
     page = re.sub(r"\n(\s*\n)+", "\n", page)  # prázdné řádky po odstraněných značkách
     if "<script src=" in page:
         sys.exit("V dist/index.html zůstal neodložený skript – zkontrolujte tools/build_dist.py.")

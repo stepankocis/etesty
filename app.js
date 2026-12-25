@@ -7,6 +7,7 @@
   var app = document.getElementById("app");
   var footer = document.getElementById("footer");
   var groupPill = document.getElementById("groupPill");
+  var GROUP_INFO = { A: "motocykl", B: "osobní auto", BE: "osobní auto s přívěsem", C: "nákladní auto", CE: "nákladní auto s přívěsem", D: "autobus", DE: "autobus s přívěsem" };
 
   /* ---------- localStorage (vždy v try/catch) ---------- */
   var KEY_GROUP = "etesty.group", KEY_STATS = "etesty.stats.v1", KEY_PREFS = "etesty.prefs";
@@ -75,6 +76,7 @@
     practice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/><path d="M9 9h5"/></svg>',
     retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
+    ell: '<svg viewBox="0 0 22 28" fill="currentColor"><path d="M0 0h7v21h15v7H0z"/></svg>',
     learn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>'
   };
   function icon(name, cls) { return h("span", { class: cls || "icon", "aria-hidden": "true", html: ICON[name] }); }
@@ -146,7 +148,7 @@
   function questionHeader(q, extra) {
     return h("div", { class: "qmeta" },
       extra || null,
-      h("span", { text: L.shortScope(q.scope) }),
+      extra && extra.textContent === L.shortScope(q.scope) ? null : h("span", { text: L.shortScope(q.scope) }),
       h("span", { text: q.pts + " " + plural(q.pts, "bod", "body", "bodů") }),
       h("span", { class: "code", text: q.code }));
   }
@@ -192,8 +194,9 @@
   /* ---------- Adresy a historie ----------
    * Každá obrazovka má vlastní adresu (#/uceni/rules.speed …) a vlastní záznam v historii,
    * takže funguje tlačítko Zpět, gesto na touchpadu i Alt+←. Hash, protože web běží z file://. */
-  var ROUTES = { home: "", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest" };
+  var ROUTES = { home: "", tests: "testy", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest" };
   var EXIT_EXAM_MSG = "Opravdu ukončit rozpracovanou zkoušku? Odpovědi se nevyhodnotí.";
+  var TITLES = { tests: "Testy", learn: "Učení", search: "Hledat v otázkách", practice: "Procvičování", exam: "Zkouška", results: "Výsledek zkoušky", selftest: "Autotest" };
   var navFresh = true;       // nová navigace → nahoru; Zpět/Vpřed → obnovit pozici
   var scrollMem = {};        // hash → scrollY
   var currentKey = null;
@@ -238,9 +241,9 @@
   /** Zobrazí obrazovku podle adresy; když k ní chybí stav (např. po obnovení stránky), přesměruje. */
   function applyRoute(r) {
     var fallback = null;
-    if (r.view === "practice" && !practice) fallback = "#/";
-    else if (r.view === "exam" && (!exam || exam.submitted)) fallback = results ? "#/vysledky" : "#/";
-    else if (r.view === "results" && !results) fallback = "#/";
+    if (r.view === "practice" && !practice) fallback = "#/testy";
+    else if (r.view === "exam" && (!exam || exam.submitted)) fallback = results ? "#/vysledky" : "#/testy";
+    else if (r.view === "results" && !results) fallback = "#/testy";
     else if ((r.view === "learn" || r.view === "topic") && !LN) fallback = "#/";
     else if (r.view === "topic" && !LN.topicById(r.topic)) fallback = "#/uceni";
     if (!fallback && r.legacy) fallback = r.view === "topic" ? "#/uceni/" + encodeURIComponent(r.topic) : "#/uceni";
@@ -263,16 +266,25 @@
     });
   }, { passive: true });
 
+  var homePage = null;
+
   function render() {
+    if (homePage) { homePage.destroy(); homePage = null; }
+    document.body.setAttribute("data-view", view);
+    document.body.classList.remove("has-media", "over-drive");
+    var tp = view === "topic" && LN ? LN.topicById(topicState.id) : null;
+    document.title = (tp ? tp.title + " – " : TITLES[view] ? TITLES[view] + " – " : "") + "Testy nanečisto";
     groupPill.textContent = group;
+    groupPill.setAttribute("aria-label", "Skupina " + group + ", změnit");
     document.querySelectorAll("[data-nav]").forEach(function (b) {
       var nv = b.getAttribute("data-nav");
-      if (nv === view || (nv === "learn" && view === "topic")) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      if (nv === view && !b.classList.contains("group-pill") || (nv === "learn" && view === "topic")) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     clear(app);
     if (lazyVideos) lazyVideos.disconnect(); // videa z předchozí obrazovky už nejsou v dokumentu
     if (!ALL) { renderNoData(); renderFooter(); return; }
     if (view === "home") renderHome();
+    else if (view === "tests") renderTests();
     else if (view === "practice") renderPractice();
     else if (view === "exam") renderExam();
     else if (view === "results") renderResults();
@@ -298,80 +310,71 @@
     footer.appendChild(h("button", { class: "linkbtn", type: "button", text: "Autotest", onclick: function () { go("selftest"); } }));
   }
 
-  /* ---------- Úvod ---------- */
+  /* ---------- Úvod (home/home.js) ---------- */
   function renderHome() {
-    var qs = pool();
-    var counts = {};
-    L.GROUPS.forEach(function (g) { counts[g] = L.questionsForGroup(ALL, g).length; });
+    homePage = window.HomePage.render(app, {
+      h: h, all: ALL, logic: L, go: go, startExam: startExam, loadScene: sceneChunk.load,
+      openLearn: function () { go("learn"); }, openTopic: function (id) { openTopic(id); },
+      startNode: startSection
+    });
+  }
 
-    app.appendChild(h("div", { class: "hero" },
-      h("h1", { text: "Příprava na teoretickou zkoušku" }),
-      h("p", { text: "Procvičujte otázky z pravidel provozu, zkuste si test nanečisto a opakujte, co vám nejde. Funguje bez internetu." })));
-
-    // Skupina
-    var groups = h("div", { class: "groups", role: "group", "aria-label": "Skupina řidičského oprávnění" });
+  /** Výběr skupiny. after() se zavolá po změně. */
+  function groupPicker(after) {
+    var box = h("div", { class: "groups", role: "group", "aria-label": "Skupina řidičského oprávnění" });
     L.GROUPS.forEach(function (g) {
-      groups.appendChild(h("button", {
-        type: "button", class: "group-btn" + (counts[g] ? "" : " empty"), "aria-pressed": g === group ? "true" : "false",
-        title: counts[g] ? fmtNum(counts[g]) + " otázek" : "Žádné otázky v datech",
-        onclick: function () { group = g; store.set(KEY_GROUP, g); render(); }
-      }, g, h("small", { text: counts[g] ? fmtNum(counts[g]) : "—" })));
+      var n = L.questionsForGroup(ALL, g).length;
+      box.appendChild(h("button", {
+        type: "button", class: "group-btn", "aria-pressed": g === group ? "true" : "false", "data-group": g, disabled: !n,
+        onclick: function () {
+          group = g; store.set(KEY_GROUP, g); groupPill.textContent = g; groupPill.setAttribute("aria-label", "Skupina " + g + ", změnit");
+          box.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-group") === g ? "true" : "false"); });
+          after();
+        }
+      }, h("b", { text: g }), h("span", { text: GROUP_INFO[g] || "" }), h("small", { text: n ? fmtNum(n) + " otázek" : "bez otázek" })));
     });
-    app.appendChild(h("section", { class: "section" },
-      h("div", { class: "section-head" }, h("h2", { text: "Skupina oprávnění" }), h("span", { class: "muted", text: fmtNum(qs.length) + " " + plural(qs.length, "otázka", "otázky", "otázek") })),
-      groups));
+    return box;
+  }
 
-    if (!qs.length) {
-      app.appendChild(h("div", { class: "notice" }, h("strong", { text: "Pro skupinu " + group + " zatím nejsou v datech žádné otázky." }),
-        " Zvolte jinou skupinu, nebo doplňte questions.json a znovu spusťte python3 build_data.py."));
-      return;
-    }
-
-    var modes = h("div", { class: "modes" });
-
-    // Učení
-    if (window.Learn) {
-      var weak = weakTopics(qs, 3);
-      modes.appendChild(h("div", { class: "card mode wide learn-mode" },
-        h("h2", null, icon("learn"), "Učení"),
-        h("p", { text: "Pravidla, značky a situace vysvětlené krátce a s interaktivními ukázkami. Ke každému tématu patří jeho otázky." }),
-        weak.length ? h("p", { class: "learn-weak-line" }, "Nejvíc chyb máte v tématech: ",
-          weak.map(function (w, i) {
-            return [i ? ", " : "", h("button", { class: "linkbtn", type: "button", text: w.topic.title, onclick: function () { openTopic(w.topic.id); } })];
-          })) : null,
-        h("button", { class: "btn primary", type: "button", text: "Otevřít Učení", onclick: function () { go("learn"); } })));
-    }
-
-    // Zkouška
-    var examCheck = L.buildExam(ALL, group);
-    modes.appendChild(h("div", { class: "card mode" },
-      h("h2", null, icon("exam"), "Zkouška nanečisto"),
-      h("ul", { class: "facts" },
-        h("li", null, h("b", { text: "25" }), " otázek"),
-        h("li", null, h("b", { text: "30" }), " minut"),
-        h("li", null, "k úspěchu ", h("b", { text: "43" }), " z 50 bodů")),
-      examCheck.error ? h("p", { class: "muted", text: examCheck.error }) : h("p", { text: "Bez nápovědy, jako u skutečné zkoušky. Vyhodnocení až na konci." }),
-      h("button", { class: "btn primary", type: "button", disabled: !!examCheck.error, text: "Spustit zkoušku", onclick: startExam })));
-
-    // Chybné otázky
+  /** Směrová tabule: kind = barva, dist = [číslo, jednotka] místo kilometrů. */
+  function guideSign(kind, name, sub, dist, onclick, disabled) {
+    return h("li", null, h("button", { type: "button", class: "gs " + kind, onclick: onclick, disabled: !!disabled },
+      h("span", { class: "gs-face" },
+        h("span", null, h("span", { class: "gs-name", text: name }), h("span", { class: "gs-sub", text: sub })),
+        dist ? h("span", { class: "gs-dist" }, dist[0], h("small", { text: dist[1] })) : null)));
+  }
+  function examSign() {
+    var err = L.buildExam(ALL, group).error;
+    return guideSign("green", "Zkouška nanečisto", err || "25 otázek, k úspěchu 43 bodů z 50", ["30", "min"], startExam, !!err);
+  }
+  function learnSign() {
+    return guideSign("brown", "Učení", "Pravidla, značky a situace s ukázkami, které jde ovládat", [String(learnTopics().length), "témat"], function () { go("learn"); });
+  }
+  function mistakesSign() {
     var wrong = mistakesPool();
-    modes.appendChild(h("div", { class: "card mode" },
-      h("h2", null, icon("retry"), "Chybné otázky"),
-      h("p", { text: wrong.length
-        ? wrong.length + " " + plural(wrong.length, "otázka, kterou jste naposledy zodpověděli", "otázky, které jste naposledy zodpověděli", "otázek, které jste naposledy zodpověděli") + " špatně."
-        : "Zatím žádné. Otázky, ve kterých chybujete, se tu objeví k opakování." }),
-      h("button", { class: "btn", type: "button", disabled: !wrong.length, text: "Opakovat chyby",
-        onclick: function () { startPractice(L.shuffle(wrong), "Chybné otázky", "mistakes"); } })));
+    return guideSign("yellow back", "Chybné otázky", wrong.length ? "Vraťte se k tomu, co naposledy nevyšlo" : "Zatím žádné. Co zkazíte, objeví se tady.",
+      wrong.length ? [fmtNum(wrong.length), plural(wrong.length, "otázka", "otázky", "otázek")] : null,
+      function () { startPractice(L.shuffle(mistakesPool()), "Chybné otázky", "mistakes"); }, !wrong.length);
+  }
 
-    // Procvičování
-    var scopeSel = h("select", { class: "select", id: "scopeSel" },
-      h("option", { value: "", text: "Všechny okruhy (" + fmtNum(qs.length) + ")" }));
-    L.EXAM_PLAN.forEach(function (p) {
-      var n = qs.filter(function (q) { return q.scope === p.scope; }).length;
-      scopeSel.appendChild(h("option", { value: p.scope, text: p.short + " (" + n + ")", disabled: !n }));
-    });
-    scopeSel.value = prefs.scope || "";
-    scopeSel.addEventListener("change", function () { prefs.scope = scopeSel.value; savePrefs(); });
+  /** Blok na konci úvodní stránky: skupina a rozcestník. */
+  function startSection() {
+    var guide = h("ul", { class: "guide" });
+    function fill() {
+      clear(guide);
+      var qs = pool();
+      append(guide, [examSign(),
+        guideSign("blue", "Procvičování", "Po okruzích, s okamžitou kontrolou", [fmtNum(qs.length), plural(qs.length, "otázka", "otázky", "otázek")], function () { go("tests"); }),
+        learnSign(), mistakesPool().length ? mistakesSign() : null]);
+    }
+    fill();
+    return h("section", { class: "start wrap-wide" },
+      h("h2", { text: "Vyberte skupinu a směr" }),
+      h("div", { class: "start-grid" }, groupPicker(fill), guide));
+  }
+
+  /* ---------- Testy: skupina, rozcestník a okruhy ---------- */
+  function renderTests() {
     var seg = h("div", { class: "seg", role: "group", "aria-label": "Pořadí otázek" });
     [["random", "Náhodně"], ["ordered", "Popořadě"]].forEach(function (o) {
       seg.appendChild(h("button", { type: "button", "aria-pressed": prefs.order === o[0] ? "true" : "false", text: o[1],
@@ -380,54 +383,71 @@
           seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === this ? "true" : "false"); }, this);
         } }));
     });
-    modes.appendChild(h("div", { class: "card mode wide" },
-      h("h2", null, icon("practice"), "Procvičování"),
-      h("p", { text: "Otázky jedna po druhé s okamžitou kontrolou. Správná odpověď se zbarví zeleně, chybná červeně." }),
-      h("div", { class: "practice-opts" },
-        h("label", { class: "field", for: "scopeSel" }, "Okruh", scopeSel),
-        h("div", { class: "field" }, h("span", { text: "Pořadí" }), seg)),
-      h("button", { class: "btn primary", type: "button", text: "Začít procvičovat", onclick: function () {
-        var list = qs.filter(function (q) { return !prefs.scope || q.scope === prefs.scope; });
-        if (!list.length) return;
-        if (prefs.order === "random") list = L.shuffle(list);
-        else list = list.slice().sort(function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; });
-        startPractice(list, prefs.scope ? L.shortScope(prefs.scope) : "Všechny okruhy", "practice");
-      } })));
+    var guide = h("ul", { class: "guide" }), aside = h("div", { class: "tests-aside" }), list = h("ul", { class: "scopes" }), resetBox = h("div");
 
-    app.appendChild(h("section", { class: "section" }, modes));
-
-    // Statistiky
-    var rows = L.sectionStats(qs, stats);
-    var totR = 0, totW = 0, totSeen = 0;
-    var box = h("div", { class: "card stats" });
-    rows.forEach(function (r) {
-      totR += r.right; totW += r.wrong; totSeen += r.seen;
-      box.appendChild(statRow(r.short, r.seen + " / " + r.total + " procvičeno", r.rate, false));
-    });
-    box.appendChild(statRow("Celkem", totSeen + " / " + qs.length + " procvičeno · " + fmtNum(totR + totW) + " odpovědí", totR + totW ? totR / (totR + totW) : null, true));
-    app.appendChild(h("section", { class: "section" },
-      h("div", { class: "section-head" },
-        h("h2", { text: "Úspěšnost podle okruhů" }),
-        h("button", { class: "btn ghost small danger", type: "button", text: "Vynulovat statistiky", onclick: function () {
-          if (!window.confirm("Smazat všechny statistiky a seznam chybných otázek?")) return;
-          stats = {}; store.remove(KEY_STATS); render();
-        } })),
-      box));
+    function start(scope) {
+      var qs = pool().filter(function (q) { return !scope || q.scope === scope; });
+      if (!qs.length) return;
+      if (prefs.order === "random") qs = L.shuffle(qs);
+      else qs = qs.slice().sort(function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; });
+      startPractice(qs, scope ? L.shortScope(scope) : "Všechny okruhy", "practice");
+    }
+    function row(name, scope, seen, total, rate) {
+      return h("li", null, h("button", { class: "scope-row", type: "button", disabled: !total, onclick: function () { start(scope); } },
+        h("span", { class: "scope-name" }, name, h("small", { text: seen ? "procvičeno " + fmtNum(seen) + " z " + fmtNum(total) : fmtNum(total) + " " + plural(total, "otázka", "otázky", "otázek") })),
+        h("span", { class: "bar" + rateClass(rate), "aria-hidden": "true" }, h("i", { style: "width:" + (total ? Math.max(seen ? 2 : 0, Math.round(seen / total * 100)) : 0) + "%" })),
+        h("span", { class: "scope-val" }, rate == null ? h("span", { class: "sr-only", text: "zatím bez výsledku" }) : [h("span", { class: "sr-only", text: "úspěšnost " }), pct(rate)]),
+        h("span", { class: "scope-go", "aria-hidden": "true", text: "Procvičit" })));
+    }
+    function fill() {
+      var qs = pool(), rows = L.sectionStats(qs, stats), R = 0, W = 0, seen = 0;
+      clear(guide); append(guide, [examSign(), mistakesSign(), learnSign()]);
+      clear(list);
+      rows.forEach(function (x) { R += x.right; W += x.wrong; seen += x.seen; });
+      list.appendChild(row("Všechny okruhy", "", seen, qs.length, R + W ? R / (R + W) : null));
+      rows.forEach(function (x) { list.appendChild(row(x.short, x.scope, x.seen, x.total, x.rate)); });
+      clear(aside);
+      append(aside, R + W
+        ? [h("b", { text: Math.round(R / (R + W) * 100) + " %" }), h("p", { text: "úspěšnost ve skupině " + group + " z " + fmtNum(R + W) + " " + plural(R + W, "odpovědi", "odpovědí", "odpovědí") + ". Na zkoušku potřebujete aspoň 86 %." })]
+        : [h("b", { text: "43/50" }), h("p", { text: "Tolik bodů stačí ke složení zkoušky. Až něco odpovíte, uvidíte tady svou úspěšnost." })]);
+      clear(resetBox);
+      if (Object.keys(stats).length) resetBox.appendChild(h("button", { class: "btn ghost small danger", type: "button", text: "Vynulovat statistiky", onclick: function () {
+        if (!window.confirm("Smazat všechny statistiky a seznam chybných otázek?")) return;
+        stats = {}; store.remove(KEY_STATS); fill();
+      } }));
+    }
+    fill();
+    append(app, [
+      h("div", { class: "tests-top" }, h("h1", { text: "Testy" })),
+      h("div", { class: "tests-groups" }, groupPicker(fill)),
+      h("div", { class: "tests-guide" }, guide, aside),
+      h("section", { class: "section" }, h("div", { class: "section-head" }, h("h2", { text: "Procvičování po okruzích" }), seg), list, resetBox)
+    ]);
   }
 
-  function statRow(name, sub, rate, total) {
-    var cls = rate == null ? "" : rate < 0.6 ? " low" : rate < 0.86 ? " mid" : "";
-    return h("div", { class: "stat-row" + (total ? " total" : "") },
-      h("div", { class: "stat-name" }, name, h("span", { class: "stat-sub", text: sub })),
-      h("div", { class: "bar" + cls, role: "presentation" }, h("i", { style: "width:" + (rate == null ? 0 : Math.round(rate * 100)) + "%" })),
-      h("div", { class: "stat-val", text: pct(rate) }));
-  }
+  function rateClass(rate) { return rate == null ? "" : rate < 0.6 ? " low" : rate < 0.86 ? " mid" : ""; }
 
   /* ---------- Procvičování a chybné otázky ---------- */
   function startPractice(list, title, mode) {
     practice = { list: list, title: title, mode: mode, i: 0, order: null, picked: null, right: 0, wrong: 0, done: false };
     openPracticeQuestion(0);
     go("practice");
+  }
+
+  /** Karta otázky; s obrázkem se na širokém displeji rozdělí na dva sloupce. */
+  function questionCard(q, tag, cls) {
+    var wide = !!q.m;
+    if (wide) document.body.classList.add("has-media");
+    var card = h("article", { class: "card question" + (wide ? " split" : "") });
+    card.appendChild(questionHeader(q, h("span", { class: "tag " + (cls || ""), text: tag })));
+    if (q.m) card.appendChild(mediaEl(q.m, false));
+    card.appendChild(h("p", { class: "qtext", text: q.text }));
+    var body = h("div", { class: "qbody" });
+    card.appendChild(body);
+    return { el: card, body: body };
+  }
+  function tallyParts(p) {
+    return [h("span", { class: "g" }, h("span", { "aria-hidden": "true", html: ICON.check }), String(p.right)), h("span", { class: "b" }, h("span", { "aria-hidden": "true", html: ICON.cross }), String(p.wrong))];
   }
 
   function openPracticeQuestion(i) {
@@ -447,30 +467,29 @@
 
     app.appendChild(h("div", { class: "qtop" },
       h("div", { class: "qtop-left" },
-        h("button", { class: "btn ghost small", type: "button", text: "← Konec", onclick: function () { go("home"); } }),
-        h("span", { class: "progress-text", text: (p.i + 1) + " / " + fmtNum(n) })),
-      h("span", { class: "tally", "aria-label": "Správně " + p.right + ", špatně " + p.wrong },
-        h("span", { class: "g", text: "✓ " + p.right }), h("span", { class: "b", text: "✗ " + p.wrong }))));
+        h("button", { class: "btn ghost small", type: "button", text: "Ukončit", onclick: function () { go("tests"); } }),
+        h("span", { class: "progress-text", text: (p.i + 1) + " z " + fmtNum(n) })),
+      h("span", { class: "tally", role: "img", "aria-label": "Správně " + p.right + ", špatně " + p.wrong }, tallyParts(p))));
     app.appendChild(h("div", { class: "progress" }, h("i", { style: "width:" + ((p.i + 1) / n * 100) + "%" })));
 
-    var card = h("article", { class: "card question" });
-    card.appendChild(questionHeader(q, h("span", { class: "tag", text: p.title })));
-    card.appendChild(h("p", { class: "qtext", text: q.text }));
-    if (q.m) card.appendChild(mediaEl(q.m, false));
+    var card = questionCard(q, p.title, p.mode === "mistakes" ? "mistakes" : "");
     var al = answerList(q, p.order, practicePick);
-    card.appendChild(al.el);
+    card.body.appendChild(al.el);
     var fb = h("div", { "aria-live": "polite" });
-    card.appendChild(fb);
-    var nextBtn = h("button", { class: "btn primary", type: "button", text: p.i === n - 1 ? "Dokončit" : "Další →", onclick: practiceNext });
-    card.appendChild(h("div", { class: "qnav" },
-      h("button", { class: "btn", type: "button", text: "← Předchozí", disabled: p.i === 0, onclick: practicePrev }),
+    card.body.appendChild(fb);
+    var nextBtn = h("button", { class: "btn primary", type: "button", text: p.i === n - 1 ? "Dokončit" : "Další", onclick: practiceNext });
+    card.body.appendChild(h("div", { class: "qnav" },
+      h("button", { class: "btn", type: "button", text: "Předchozí", disabled: p.i === 0, onclick: practicePrev }),
       nextBtn));
-    app.appendChild(card);
-    app.appendChild(h("p", { class: "kbd-hint" }, h("kbd", { text: "1" }), "–", h("kbd", { text: "3" }), " výběr odpovědi · ",
-      h("kbd", { text: "Enter" }), " / ", h("kbd", { text: "→" }), " další · ", h("kbd", { text: "←" }), " zpět"));
+    app.appendChild(card.el);
+    app.appendChild(kbdHint());
 
     practiceUI = { buttons: al.buttons, fb: fb, nextBtn: nextBtn, q: q };
     if (p.picked != null) showPracticeResult(p.picked);
+  }
+
+  function kbdHint() {
+    return h("p", { class: "kbd-hint" }, h("kbd", { text: "1" }), " až ", h("kbd", { text: "3" }), " odpověď, ", h("kbd", { text: "→" }), " další, ", h("kbd", { text: "←" }), " předchozí");
   }
 
   function practicePick(id) {
@@ -483,7 +502,7 @@
     L.record(stats, q.id, ok); saveStats();
     showPracticeResult(id);
     var tally = app.querySelector(".tally");
-    if (tally) { tally.querySelector(".g").textContent = "✓ " + p.right; tally.querySelector(".b").textContent = "✗ " + p.wrong; }
+    if (tally) { clear(tally); append(tally, tallyParts(p)); tally.setAttribute("aria-label", "Správně " + p.right + ", špatně " + p.wrong); }
     ui.nextBtn.focus({ preventScroll: true });
   }
 
@@ -501,7 +520,7 @@
     clear(ui.fb);
     ui.fb.appendChild(h("div", { class: "feedback " + (ok ? "good" : "bad") },
       h("span", { "aria-hidden": "true", html: ok ? ICON.check : ICON.cross }),
-      ok ? "Správně!" : "Špatně. Správná odpověď je označena zeleně."));
+      ok ? "Správně" : "Špatně. Správná odpověď je označená zeleně."));
     var why = whyLinks(q, true);
     if (why) ui.fb.appendChild(why);
   }
@@ -520,14 +539,15 @@
 
   function renderPracticeDone() {
     var p = practice, total = p.right + p.wrong;
-    app.appendChild(h("div", { class: "card verdict " + (total && p.wrong === 0 ? "pass" : "") },
-      h("h1", { text: p.mode === "mistakes" ? "Opakování chyb dokončeno" : "Procvičování dokončeno" }),
-      h("div", { class: "score" }, String(p.right), h("small", { text: " / " + total })),
-      h("p", { class: "muted", text: total ? "správných odpovědí (" + pct(p.right / total) + ")" : "Nezodpověděli jste žádnou otázku." }),
-      h("div", { class: "btn-row" },
-        mistakesPool().length ? h("button", { class: "btn primary", type: "button", text: "Opakovat chyby (" + mistakesPool().length + ")",
-          onclick: function () { startPractice(L.shuffle(mistakesPool()), "Chybné otázky", "mistakes"); } }) : null,
-        h("button", { class: "btn", type: "button", text: "Domů", onclick: function () { go("home"); } }))));
+    app.appendChild(h("div", { class: "verdict" },
+      h("div", null,
+        h("h1", { text: p.mode === "mistakes" ? "Chyby máte projeté" : "Procvičování je u konce" }),
+        h("p", { class: "lead", text: total ? "Správně " + p.right + " z " + total + " " + plural(total, "odpovědi", "odpovědí", "odpovědí") + "." : "Nezodpověděli jste žádnou otázku." }),
+        h("div", { class: "btn-row" },
+          mistakesPool().length ? h("button", { class: "btn primary", type: "button", text: "Opakovat chyby (" + mistakesPool().length + ")",
+            onclick: function () { startPractice(L.shuffle(mistakesPool()), "Chybné otázky", "mistakes"); } }) : null,
+          h("button", { class: "btn" + (mistakesPool().length ? "" : " primary"), type: "button", text: "Zpět na testy", onclick: function () { go("tests"); } }))),
+      total ? h("div", { class: "score" }, Math.round(p.right / total * 100) + "%") : null));
   }
 
   /* ---------- Zkouška ---------- */
@@ -571,18 +591,14 @@
       h("div", { class: "qtop-left" }, timer, answeredCount),
       h("button", { class: "btn primary small", type: "button", text: "Vyhodnotit", onclick: function () { submitExam(false); } })));
 
-    var card = h("article", { class: "card question" });
-    card.appendChild(questionHeader(q, h("span", { class: "tag", text: "Otázka " + (e.i + 1) + " z " + e.questions.length })));
-    card.appendChild(h("p", { class: "qtext", text: q.text }));
-    if (q.m) card.appendChild(mediaEl(q.m, false));
+    var card = questionCard(q, "Otázka " + (e.i + 1) + " z " + e.questions.length, "exam");
     var al = answerList(q, e.orders[q.id], examPick);
-    card.appendChild(al.el);
-    card.appendChild(h("div", { class: "qnav" },
-      h("button", { class: "btn", type: "button", text: "← Předchozí", disabled: e.i === 0, onclick: function () { examGo(e.i - 1); } }),
+    card.body.appendChild(al.el);
+    card.body.appendChild(h("div", { class: "qnav" },
+      h("button", { class: "btn", type: "button", text: "Předchozí", disabled: e.i === 0, onclick: function () { examGo(e.i - 1); } }),
       e.i < e.questions.length - 1
-        ? h("button", { class: "btn primary", type: "button", text: "Další →", onclick: function () { examGo(e.i + 1); } })
+        ? h("button", { class: "btn primary", type: "button", text: "Další", onclick: function () { examGo(e.i + 1); } })
         : h("button", { class: "btn primary", type: "button", text: "Vyhodnotit", onclick: function () { submitExam(false); } })));
-    app.appendChild(card);
 
     var grid = h("nav", { class: "grid", "aria-label": "Přehled otázek" });
     var cells = e.questions.map(function (qq, idx) {
@@ -590,11 +606,9 @@
       grid.appendChild(c);
       return c;
     });
-    app.appendChild(grid);
-    app.appendChild(h("div", { class: "legend" },
-      h("span", { class: "l-done", text: "zodpovězeno" }), h("span", { text: "nezodpovězeno" }), h("span", { class: "l-cur", text: "aktuální" })));
-    app.appendChild(h("p", { class: "kbd-hint" }, h("kbd", { text: "1" }), "–", h("kbd", { text: "3" }), " výběr · ",
-      h("kbd", { text: "Enter" }), " / ", h("kbd", { text: "→" }), " další · ", h("kbd", { text: "←" }), " zpět"));
+    app.appendChild(h("div", { class: "exam-body" }, card.el, h("div", { class: "exam-side" }, grid, h("div", { class: "legend" },
+      h("span", { class: "l-done", text: "zodpovězeno" }), h("span", { text: "nezodpovězeno" }), h("span", { class: "l-cur", text: "aktuální" })))));
+    app.appendChild(kbdHint());
 
     examUI = { timer: timer, timerText: timerText, buttons: al.buttons, cells: cells, answeredCount: answeredCount, q: q };
     refreshExamState();
@@ -666,21 +680,25 @@
     var r = results;
     if (!r) { go("home", { replace: true }); return; }
     var s = r.score, e = r.exam;
-    app.appendChild(h("div", { class: "card verdict " + (s.passed ? "pass" : "fail") },
-      h("span", { class: "badge" }, h("span", { "aria-hidden": "true", html: s.passed ? ICON.check : ICON.cross }), s.passed ? "Zkouška splněna" : "Zkouška nesplněna"),
-      h("div", { class: "score" }, String(s.points), h("small", { text: " / " + s.max + " bodů" })),
-      h("div", { class: "verdict-facts" },
-        h("span", null, "k úspěchu ", h("b", { text: String(L.EXAM_PASS_POINTS) }), " bodů"),
-        h("span", null, "správně ", h("b", { text: s.correct + " / " + s.total })),
-        h("span", null, "čas ", h("b", { text: fmtTime(r.used) }), " z 30:00"),
-        r.timedOut ? h("span", null, h("b", { text: "čas vypršel" })) : null),
-      h("div", { class: "btn-row" },
-        h("button", { class: "btn primary", type: "button", text: "Nová zkouška", onclick: startExam }),
-        s.correct < s.total ? h("button", { class: "btn", type: "button", text: "Procvičit chyby z testu", onclick: function () {
-          var wrong = e.questions.filter(function (q) { return e.answers[q.id] !== q.ok; });
-          startPractice(L.shuffle(wrong), "Chyby ze zkoušky", "mistakes");
-        } }) : null,
-        h("button", { class: "btn ghost", type: "button", text: "Domů", onclick: function () { go("home"); } }))));
+    var lost = s.max - s.points, road = h("div", { class: "scoreroad", role: "img", "aria-label": s.points + " bodů z " + s.max + ", k úspěchu " + L.EXAM_PASS_POINTS });
+    for (var bi = 0; bi < s.max; bi++) road.appendChild(h("i", { class: bi < s.points ? "on" : "" }));
+    road.appendChild(h("span", { class: "goal" }, h("span", { text: L.EXAM_PASS_POINTS + " bodů" })));
+    app.appendChild(h("div", { class: "verdict " + (s.passed ? "pass" : "fail") },
+      h("div", { class: "verdict-l" }, h("span", { class: "elbox", "aria-hidden": "true", html: ICON.ell })),
+      h("div", null,
+        h("h1", { text: s.passed ? "Tohle by stačilo" : "Elko zatím zůstává" }),
+        h("p", { class: "lead", text: (r.timedOut ? "Čas vypršel. " : "") + "Správně " + s.correct + " z " + s.total + " otázek za " + fmtTime(r.used) + ". " +
+          (s.passed ? (lost ? "Ztratili jste " + lost + " " + plural(lost, "bod", "body", "bodů") + " ze sedmi, které si můžete dovolit." : "Bez jediné chyby.")
+            : "K úspěchu chybí " + (L.EXAM_PASS_POINTS - s.points) + " " + plural(L.EXAM_PASS_POINTS - s.points, "bod", "body", "bodů") + ".") }),
+        h("div", { class: "btn-row" },
+          s.correct < s.total ? h("button", { class: "btn" + (s.passed ? "" : " primary"), type: "button", text: "Procvičit chyby z testu", onclick: function () {
+            var wrong = e.questions.filter(function (q) { return e.answers[q.id] !== q.ok; });
+            startPractice(L.shuffle(wrong), "Chyby ze zkoušky", "mistakes");
+          } }) : null,
+          h("button", { class: "btn" + (s.passed ? " primary" : ""), type: "button", text: "Nová zkouška", onclick: startExam }),
+          h("button", { class: "btn ghost", type: "button", text: "Zpět na testy", onclick: function () { go("tests"); } }))),
+      h("div", { class: "score" }, String(s.points), h("small", { text: "z " + s.max + " bodů" }))));
+    app.appendChild(road);
 
     // Mřížka výsledků
     var grid = h("div", { class: "grid", "aria-label": "Přehled výsledků" });
@@ -710,14 +728,14 @@
       card.appendChild(h("div", { class: "review-head" },
         h("span", { class: "review-num", text: "Otázka " + (idx + 1) }),
         h("span", { class: "pts " + (pick == null ? "none" : ok ? "ok" : "bad"),
-          text: pick == null ? "Nezodpovězeno · 0 b." : ok ? "+" + q.pts + " " + plural(q.pts, "bod", "body", "bodů") : "Špatně · 0 b." })));
+          text: pick == null ? "Nezodpovězeno, 0 bodů" : ok ? "+" + q.pts + " " + plural(q.pts, "bod", "body", "bodů") : "Špatně, 0 bodů" })));
       card.appendChild(questionHeader(q));
       card.appendChild(h("p", { class: "qtext", text: q.text }));
       if (q.m) card.appendChild(mediaEl(q.m, true));
       var al = answerList(q, r.orders[q.id], null);
       Object.keys(al.buttons).forEach(function (k) {
         var b = al.buttons[k], aid = Number(k);
-        if (aid === q.ok) { b.classList.add("correct"); setMark(b, "check", aid === pick ? "Vaše odpověď · správná" : "Správná odpověď"); }
+        if (aid === q.ok) { b.classList.add("correct"); setMark(b, "check", aid === pick ? "Vaše odpověď je správná" : "Správná odpověď"); }
         else if (aid === pick) { b.classList.add("wrong"); setMark(b, "cross", "Vaše odpověď"); }
         else b.classList.add("dim");
       });
@@ -807,7 +825,7 @@
 
   function searchResult(q, words) {
     var card = h("article", { class: "card question result" });
-    card.appendChild(questionHeader(q, h("span", { class: "tag", text: q.cats.join(" · ") })));
+    card.appendChild(questionHeader(q, h("span", { class: "tag plain", text: q.cats.join(", ") })));
     var qt = h("p", { class: "qtext" }); qt.appendChild(highlight(q.text, words));
     card.appendChild(qt);
     if (q.m) card.appendChild(mediaEl(q.m, true));
@@ -851,29 +869,28 @@
   var LN = window.Learn || null;
   var topicState = { id: null, fromPractice: false };
 
-  /* Nasazená verze (dist/, viz tools/build_dist.py) načítá výklad a widgety Učení zvlášť, až když jsou potřeba:
-   * <meta name="et-learn-chunk" content="assets/learn.<hash>.js">. Ve zdrojové verzi meta chybí a vše je načtené hned. */
-  var learnChunk = (function () {
-    var meta = document.querySelector('meta[name="et-learn-chunk"]');
-    return meta && LN ? { src: meta.getAttribute("content"), state: "idle", cbs: [] } : null;
-  })();
-  function learnReady() { return !learnChunk || learnChunk.state === "done"; }
-  function loadLearn(cb) {
-    if (learnReady()) { if (cb) cb(null); return; }
-    if (cb) learnChunk.cbs.push(cb);
-    if (learnChunk.state === "loading") return;
-    learnChunk.state = "loading";
-    function finish(err) {
-      learnChunk.state = err ? "error" : "done";
-      var cbs = learnChunk.cbs; learnChunk.cbs = [];
-      cbs.forEach(function (f) { f(err); });
-    }
-    var s = document.createElement("script");
-    s.onload = function () { finish(null); };
-    s.onerror = function () { s.remove(); finish(new Error("load")); };
-    s.src = learnChunk.src;
-    document.head.appendChild(s);
+  /* Nasazená verze (dist/, viz tools/build_dist.py) načítá výklad a widgety Učení i 3D scénu úvodní stránky zvlášť, až když
+   * jsou potřeba: <meta name="et-learn-chunk" content="assets/learn.<hash>.js">. Ve zdrojové verzi meta chybí a vše je načtené hned. */
+  function lazyChunk(name) {
+    var meta = document.querySelector('meta[name="' + name + '"]');
+    var c = { src: meta && meta.getAttribute("content"), state: meta ? "idle" : "done" }, cbs = [];
+    c.ready = function () { return c.state === "done"; };
+    c.load = function (cb) { // cb(true) = načteno, cb(false) = chyba
+      if (c.ready()) { if (cb) cb(true); return; }
+      if (cb) cbs.push(cb);
+      if (c.state === "loading") return;
+      c.state = "loading";
+      function finish(ok) { c.state = ok ? "done" : "error"; var list = cbs; cbs = []; list.forEach(function (f) { f(ok); }); }
+      var s = document.createElement("script");
+      s.onload = function () { finish(true); };
+      s.onerror = function () { s.remove(); finish(false); };
+      s.src = c.src;
+      document.head.appendChild(s);
+    };
+    return c;
   }
+  var learnChunk = lazyChunk("et-learn-chunk"), sceneChunk = lazyChunk("et-scene-chunk");
+  function learnReady() { return learnChunk.ready(); }
   /** Po prvním vykreslení si prohlížeč v klidu stáhne Učení do cache, aby se pak otevřelo hned. */
   function prefetchLearn() {
     if (learnReady() || learnChunk.state !== "idle") return;
@@ -889,9 +906,9 @@
     var key = currentKey, y = navFresh ? 0 : (scrollMem[key] || 0);
     var box = h("div", { class: "notice", role: "status", "aria-live": "polite" }, h("span", { text: "Načítám Učení…" }));
     app.appendChild(box);
-    loadLearn(function (err) {
+    learnChunk.load(function (ok) {
       if (!box.isConnected || currentKey !== key) return; // mezitím se zobrazilo něco jiného
-      if (!err) { render(); window.scrollTo(0, y); return; }
+      if (ok) { render(); window.scrollTo(0, y); return; }
       clear(box);
       box.appendChild(h("strong", { text: "Učení se nepodařilo načíst." }));
       box.appendChild(document.createTextNode(" Zkontrolujte připojení k internetu. "));
@@ -936,7 +953,7 @@
     return h("div", { class: "why-row" }, ids.slice(0, 2).map(function (id) {
       var t = LN.topicById(id);
       return h("button", { class: "why-link", type: "button", onclick: function () { openTopic(id, fromPractice); } },
-        icon("learn"), (ids.length === 1 ? "Proč? Téma: " : "") + t.title + " →");
+        icon("learn"), (ids.length === 1 ? "Proč? " : "") + t.title);
     }));
   }
 
@@ -944,50 +961,51 @@
     var qs = pool();
     app.appendChild(h("div", { class: "learn-hero" },
       h("h1", { text: "Učení" }),
-      h("p", { text: "Každé téma krátce vysvětluje pravidla, ke kterým se vážou otázky v testu. Interaktivní ukázky si můžete vyzkoušet, a pak téma rovnou procvičit." })));
+      h("p", { class: "lead", text: "Každé téma krátce vysvětlí pravidla, na která se test ptá. Ukázky si vyzkoušíte sami a téma pak rovnou procvičíte." })));
 
     var weak = weakTopics(qs, 5);
     if (weak.length) {
       var wl = h("div", { class: "weak-list" });
       weak.forEach(function (x) {
         wl.appendChild(h("button", { class: "weak-item", type: "button", onclick: function () { openTopic(x.topic.id); } },
-          h("span", { class: "learn-scope-dot", style: "background:" + scopeColor(x.topic.scopeKey) }),
           h("span", { text: x.topic.title }),
           h("span", { class: "n", text: x.st.mistakes + " " + plural(x.st.mistakes, "chyba", "chyby", "chyb") })));
       });
-      app.appendChild(h("section", { class: "section" }, h("div", { class: "section-head" }, h("h2", { text: "Co vám nejde" })), wl));
+      app.appendChild(h("section", { class: "learn-weak" }, h("h2", { text: "Tady chybujete nejvíc" }), wl));
     }
 
+    var nav = h("nav", { class: "scope-nav", "aria-label": "Okruhy" }), body = h("div", { class: "learn-scopes" });
     LN.taxonomy.scopes.forEach(function (sc) {
       var topics = learnTopics().filter(function (t) { return t.scopeKey === sc.key; });
       var nq = qs.filter(function (q) { return q.scope === sc.scope; }).length;
-      var grid = h("div", { class: "topic-grid" });
+      var list = h("ul", { class: "topic-list" });
       topics.forEach(function (t) {
-        var st = topicStats(qs, t.id);
-        var has = !!LN.content[t.id];
-        var cls = st.rate == null ? "" : st.rate < 0.6 ? " low" : st.rate < 0.86 ? " mid" : "";
-        grid.appendChild(h("button", { class: "topic-card" + (has ? "" : " draft"), type: "button", style: "--scope-color:" + sc.color,
-          onclick: function () { openTopic(t.id); } },
+        var st = topicStats(qs, t.id), has = !!LN.content[t.id];
+        list.appendChild(h("li", null, h("button", { class: "topic-item" + (has ? "" : " draft"), type: "button", onclick: function () { openTopic(t.id); } },
           h("b", { text: t.title }),
           h("span", { class: "blurb", text: t.blurb }),
           h("span", { class: "meta" },
-            has ? null : h("span", { class: "soon", text: "připravuje se" }),
-            h("span", { text: st.total + " " + plural(st.total, "otázka", "otázky", "otázek") }),
-            h("span", { class: "bar" + cls }, h("i", { style: "width:" + (st.rate == null ? 0 : Math.round(st.rate * 100)) + "%" })),
-            h("span", { text: pct(st.rate) }))));
+            h("span", { text: (has ? "" : "Připravuje se, ") + st.total + " " + plural(st.total, "otázka", "otázky", "otázek") }),
+            st.rate == null ? null : h("span", { class: "rate" + rateClass(st.rate), text: pct(st.rate) + " správně" })))));
       });
-      app.appendChild(h("section", { class: "learn-scope" },
-        h("div", { class: "learn-scope-head" },
-          h("span", { class: "learn-scope-dot", style: "background:" + sc.color }),
-          h("h2", { text: sc.short }),
-          h("span", { class: "muted", text: nq + " " + plural(nq, "otázka", "otázky", "otázek") + " ve skupině " + group })),
-        grid));
+      var sec = h("section", { class: "learn-scope", id: "okruh-" + sc.key, tabindex: "-1" },
+        h("div", { class: "learn-scope-head" }, h("h2", { text: sc.short }), h("span", { class: "muted", text: nq + " " + plural(nq, "otázka", "otázky", "otázek") })), list);
+      body.appendChild(sec);
+      nav.appendChild(h("button", { type: "button", onclick: function () {
+        sec.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); sec.focus({ preventScroll: true });
+      } }, sc.short, h("span", { text: String(topics.length) })));
     });
-  }
-
-  function scopeColor(key) {
-    var sc = LN.taxonomy.scopes.filter(function (x) { return x.key === key; })[0];
-    return sc ? sc.color : "var(--accent)";
+    app.appendChild(h("div", { class: "learn-layout" }, nav, body));
+    if ("IntersectionObserver" in window) { // zvýraznění okruhu, který je právě na obrazovce
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var k = Array.prototype.indexOf.call(body.children, e.target);
+          Array.prototype.forEach.call(nav.children, function (b, i) { if (i === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+        });
+      }, { rootMargin: "-20% 0px -70% 0px" });
+      Array.prototype.forEach.call(body.children, function (c) { io.observe(c); });
+    }
   }
 
   /** Kontext pro widgety a bloky obsahu. */
@@ -1042,7 +1060,7 @@
 
     if (practice && !practice.done && practice.list.length) {
       page.appendChild(h("div", { class: "back-to-practice" },
-        h("button", { class: "btn primary small", type: "button", text: "← Zpět k otázce " + (practice.i + 1), onclick: function () {
+        h("button", { class: "btn primary small", type: "button", text: "Zpět k otázce " + (practice.i + 1), onclick: function () {
           if (topicState.fromPractice) history.back(); else go("practice");
         } })));
     }
@@ -1063,11 +1081,11 @@
 
     page.appendChild(h("div", { class: "topic-practice" },
       h("p", null, h("b", { text: st.total + " " + plural(st.total, "otázka", "otázky", "otázek") }), " k tomuto tématu ve skupině " + group +
-        (st.seen ? " · procvičeno " + st.seen + " · úspěšnost " + pct(st.rate) : "") +
-        (st.mistakes ? " · " + st.mistakes + " " + plural(st.mistakes, "chyba", "chyby", "chyb") : "")),
+        (st.seen ? ", procvičeno " + st.seen + ", úspěšnost " + pct(st.rate) : "") +
+        (st.mistakes ? ", " + st.mistakes + " " + plural(st.mistakes, "chyba", "chyby", "chyb") : "")),
       h("div", { class: "btn-row" },
         st.mistakes ? h("button", { class: "btn", type: "button", text: "Opakovat chyby", onclick: function () {
-          startPractice(L.shuffle(st.questions.filter(function (q) { return L.isMistake(stats[q.id]); })), t.title + " · chyby", "mistakes");
+          startPractice(L.shuffle(st.questions.filter(function (q) { return L.isMistake(stats[q.id]); })), t.title + ", chyby", "mistakes");
         } }) : null,
         h("button", { class: "btn primary", type: "button", text: "Procvičit téma", disabled: !st.total, onclick: function () {
           startPractice(L.shuffle(st.questions), t.title, "practice");
@@ -1076,8 +1094,8 @@
     var all = learnTopics(), idx = all.indexOf(t);
     var prev = all[idx - 1], next = all[idx + 1];
     page.appendChild(h("nav", { class: "topic-nav", "aria-label": "Další témata" },
-      prev ? h("button", { class: "btn ghost", type: "button", onclick: function () { openTopic(prev.id); } }, h("span", { text: "← " + prev.title })) : h("span"),
-      next ? h("button", { class: "btn ghost", type: "button", onclick: function () { openTopic(next.id); } }, h("span", { text: next.title + " →" })) : h("span")));
+      prev ? h("button", { class: "btn ghost", type: "button", onclick: function () { openTopic(prev.id); } }, h("small", { text: "Předchozí téma" }), h("span", { text: prev.title })) : h("span"),
+      next ? h("button", { class: "btn ghost", type: "button", onclick: function () { openTopic(next.id); } }, h("small", { text: "Další téma" }), h("span", { text: next.title })) : h("span")));
     app.appendChild(page);
   }
 
@@ -1127,5 +1145,5 @@
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("hashchange", onHashChange);
   applyRoute(parseHash(location.hash));
-  if (learnChunk) prefetchLearn();
+  prefetchLearn();
 })();
