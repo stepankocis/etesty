@@ -196,9 +196,9 @@
   /* ---------- Adresy a historie ----------
    * Každá obrazovka má vlastní adresu (#/uceni/rules.speed …) a vlastní záznam v historii,
    * takže funguje tlačítko Zpět, gesto na touchpadu i Alt+←. Hash, protože web běží z file://. */
-  var ROUTES = { home: "", tests: "testy", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest", export: "export" };
+  var ROUTES = { home: "", tests: "testy", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest", export: "export", aisetup: "nastaveni-ai" };
   var EXIT_EXAM_MSG = "Opravdu ukončit rozpracovanou zkoušku? Odpovědi se nevyhodnotí.";
-  var TITLES = { tests: "Testy", learn: "Učení", search: "Hledat v otázkách", practice: "Procvičování", exam: "Zkouška", results: "Výsledek zkoušky", selftest: "Autotest", export: "Rozbor chyb s AI" };
+  var TITLES = { tests: "Testy", learn: "Učení", search: "Hledat v otázkách", practice: "Procvičování", exam: "Zkouška", results: "Výsledek zkoušky", selftest: "Autotest", export: "Rozbor chyb s AI", aisetup: "Nastavení AI" };
   var navFresh = true;       // nová navigace → nahoru; Zpět/Vpřed → obnovit pozici
   var scrollMem = {};        // hash → scrollY
   var currentKey = null;
@@ -293,6 +293,7 @@
     else if (view === "search") renderSearch();
     else if (view === "selftest") renderSelfTest();
     else if (view === "export") renderExport();
+    else if (view === "aisetup") renderAiSetup();
     else if ((view === "learn" || view === "topic") && !learnReady()) renderLearnLoading();
     else if (view === "learn") renderLearn();
     else if (view === "topic") renderTopic();
@@ -310,7 +311,9 @@
   function renderFooter() {
     clear(footer);
     footer.appendChild(h("span", { text: ALL ? fmtNum(ALL.length) + " otázek v datech. Osobní studijní pomůcka, ne oficiální test." : "" }));
-    footer.appendChild(h("button", { class: "linkbtn", type: "button", text: "Autotest", onclick: function () { go("selftest"); } }));
+    footer.appendChild(h("div", { class: "footer-links" },
+      h("button", { class: "linkbtn", type: "button", text: "Nastavení AI", onclick: function () { go("aisetup"); } }),
+      h("button", { class: "linkbtn", type: "button", text: "Autotest", onclick: function () { go("selftest"); } })));
   }
 
   /* ---------- Úvod (home/home.js) ---------- */
@@ -793,7 +796,8 @@
   function renderExportForm() {
     var options = exportOptions();
     app.appendChild(h("div", { class: "hero" }, h("h1", { text: "Rozbor chyb s AI" }),
-      h("p", { text: "Zkopírujte text do chatu s AI (ChatGPT, Claude, Gemini…) nebo ho přiložte jako soubor. Pokyny pro AI už obsahuje: vysvětlí vám chyby, najde, co se opakuje, a připraví nové otázky." })));
+      h("p", { text: "Zkopírujte text do chatu s AI (ChatGPT, Claude, Gemini…) nebo ho přiložte jako soubor. Pokyny pro AI už obsahuje: vysvětlí vám chyby, najde, co se opakuje, a připraví nové otázky." }),
+      h("p", null, "Chcete chyby probírat postupně jako s učitelem? Vložte AI napřed prompt ze stránky ", h("button", { class: "linkbtn", type: "button", text: "Nastavení AI", onclick: function () { go("aisetup"); } }), ".")));
     if (!options.length) {
       app.appendChild(h("div", { class: "notice" }, h("strong", { text: "Zatím není co rozebírat." }), " Zkuste si otázky procvičit nebo spusťte zkoušku nanečisto."));
       app.appendChild(h("button", { class: "btn", type: "button", text: "Zpět na testy", onclick: function () { go("tests"); } }));
@@ -840,6 +844,33 @@
       h("label", { class: "field", for: "exportText" }, "Náhled", area),
       h("p", { class: "muted", text: "Stránka nic neodesílá. Text se k AI dostane, až když ho tam sami vložíte. Osobní údaje v něm nejsou, jen vaše odpovědi a výsledky. Obrázky a videa AI neuvidí; značky jsou popsané slovy, u ostatních záběrů jí můžete poslat snímek obrazovky." })));
     fill();
+  }
+
+  /* ---------- Nastavení AI: prompt, který se vkládá před exportem ---------- */
+  function renderAiSetup() {
+    var area = h("textarea", { class: "export-text", id: "setupText", readonly: true, rows: 18, spellcheck: "false" });
+    area.value = X.setup();
+    var status = h("p", { class: "export-status", role: "status" });
+    append(app, [
+      h("div", { class: "hero" }, h("h1", { text: "Nastavení AI" }),
+        h("p", { text: "Tenhle prompt udělá z ChatGPT, Claude, Gemini nebo jiné AI vašeho učitele. Bude s vámi probírat jedno téma po druhém a zkoušet vás po jedné otázce." })),
+      h("ol", { class: "steps" },
+        h("li", null, h("b", { text: "Vložte prompt do nového chatu." }), " AI potvrdí, že rozumí, a zeptá se, kdy máte zkoušku."),
+        h("li", null, h("b", { text: "Přidejte své výsledky." }), " Připravte si rozbor chyb a vložte ho do stejného chatu."),
+        h("li", null, h("b", { text: "Po další zkoušce nanečisto pošlete nový rozbor." }), " AI ho porovná s předchozím.")),
+      h("div", { class: "card export" },
+        h("div", { class: "btn-row" },
+          h("button", { class: "btn primary", type: "button", text: "Zkopírovat prompt", onclick: function () {
+            copyText(area, function (ok) {
+              status.textContent = ok ? "Zkopírováno. Teď prompt vložte do nového chatu s AI."
+                : "Kopírování se nepovedlo. Prompt je označený, zkopírujte ho ručně.";
+            });
+          } }),
+          h("button", { class: "btn", type: "button", text: "Připravit rozbor", onclick: function () { openExport("all"); } })),
+        status,
+        h("label", { class: "field", for: "setupText" }, "Prompt", area),
+        h("p", { class: "muted", text: "Nechcete ho vkládat do každého chatu? V ChatGPT a Claude ho uložte jako pokyny projektu, v Gemini jako Gem." }))
+    ]);
   }
 
   /** navigator.clipboard nemusí být k dispozici (starší prohlížeč, http), pak se kopíruje označený text. */

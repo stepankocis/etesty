@@ -89,7 +89,8 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 - **Hledání** in questions and answers. Diacritics don't matter.
 - **Učení:** 59 topics across the seven test sections. Each has a short explanation, the relevant § of the law, custom interactive diagrams (right-of-way trainer, stopping distance, lights, signs, first aid…), sample questions and a "Procvičit téma" button. The overview puts your weakest topics first. In practice and in the exam review, every question has a "Proč? → téma" link.
 - **Rozbor chyb s AI:** exports your results as a text you give to any AI assistant, see [Export for AI](#export-for-ai).
-- **Real addresses:** every screen has its own address (`#/testy`, `#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`, `#/export`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
+- **Nastavení AI** (link in the footer): a prompt that turns any AI assistant into a teacher, see [Setup prompt](#setup-prompt).
+- **Real addresses:** every screen has its own address (`#/testy`, `#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`, `#/export`, `#/nastaveni-ai`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
 - **Klávesnice:** `1`–`3` picks an answer, `Enter` or `→` goes to the next question, `←` goes back.
 - Answers are **reshuffled** with a Fisher–Yates shuffle every time a question is shown. During one exam the order stays fixed, and it changes again on restart and in the review. Correctness is always checked by `answerId`.
 
@@ -107,6 +108,12 @@ The format is Markdown because an assistant and a person can both read it as it 
 The overall export holds at most 40 questions, so it still fits in a chat. Questions you last answered wrong go first, and the rest are listed only as counts.
 
 **Pictures:** about half the questions have a picture or a video, which the assistant can't see. Where the picture is mainly a road sign or a symbol, `learn/media-signs.js` says in words what it shows, and the export adds the signs it is easily confused with. All other scenes and all videos are marked `BEZ POPISU` (no description) and the assistant is told not to guess. On an `https://` site the export also includes the address of the `media/` folder. After changing `questions.json`, run `node tests/export.test.js`: it reports descriptions of files that no longer exist and picture answers without a description.
+
+### Setup prompt
+
+"Nastavení AI" (footer, address `#/nastaveni-ai`) holds a prompt to paste into a new chat before the export. An export on its own asks for a one-off analysis. With the prompt the assistant works like a teacher: a short overview first, then one topic at a time and one question at a time, and it compares each new export with the last one. It can also be saved once as the instructions of a ChatGPT or Claude project or a Gemini Gem.
+
+The text is `setup()` in `export.js`. It takes the exam numbers from `logic.js` and says that it wins where it differs from the instructions in the export. Those start with "Pokud uživatel nenapíše něco jiného", so the two don't contradict each other. When you change one, check the other.
 
 **What is stored** (in `localStorage`):
 
@@ -130,7 +137,7 @@ The overall export holds at most 40 questions, so it still fits in a chat. Quest
 |---|---|
 | `index.html`, `style.css` | page and styles (automatic light and dark mode) |
 | `logic.js` | logic without the DOM: shuffle, exam building, scoring, search, statistics |
-| `export.js` | text of the AI export, logic without the DOM |
+| `export.js` | text of the AI export and the setup prompt, logic without the DOM |
 | `app.js` | user interface |
 | `home/home.js`, `home/home.css` | homepage: chapters, texts, camera path (`CAM`) and what happens at each point of the scroll (`worldAt`) |
 | `home/scene.js` | the 3D engine (WebGL 2, no library): wet road with reflections, headlights, signs, fog |

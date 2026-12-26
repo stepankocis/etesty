@@ -196,6 +196,22 @@ test("learn/media-signs.js odkazuje jen na existující média a značky", () =>
   Q.flatMap((q) => q.a).filter((a) => a.m).forEach((a) => assert.ok(M.signs[a.m.f] || M.text[a.m.f], `obrázková odpověď ${a.m.f} nemá popis`));
 });
 
+/* ---------- úvodní prompt (Nastavení AI) ---------- */
+test("Prompt: čísla zkoušky sedí a značky, na které se odkazuje, export opravdu používá", () => {
+  const p = X.setup(), stats = {}, { rec } = takeExam(stats, 6, 0);
+  has(p, "25 otázek, 30 minut, nejvýš 50 bodů. K úspěchu je potřeba 43, ztratit tedy můžu nejvýš 7.");
+  const rows = [...p.matchAll(/^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \|$/gm)].map((m) => m.slice(1).map(Number));
+  assert.strictEqual(rows.length, L.EXAM_PLAN.length);
+  assert.strictEqual(rows.reduce((s, r) => s + r[0], 0), 25);
+  assert.strictEqual(rows.reduce((s, r) => s + r[2], 0), 50);
+  const text = X.exam(source({ stats, exams: [rec] }), rec).text + X.all(source({ stats, exams: [rec] })).text;
+  ["[SPRÁVNĚ]", "[UŽIVATEL ZVOLIL", "BEZ POPISU", "Učení"].forEach((s) => { has(p, s); has(text, s); });
+  has(text, "Pokud uživatel nenapíše něco jiného:"); // jinak by si pokyny promptu a exportu odporovaly
+  hasNot(p, "undefined");
+  assert.ok(p.length < 8000, `prompt má ${p.length} znaků`); // aby se vešel do pokynů projektu
+  console.log(`      délka promptu: ${p.length} znaků`);
+});
+
 /* ---------- celek ---------- */
 test("Text je čistý: žádné HTML, undefined ani NaN; všechny otázky a všechna témata projdou", () => {
   const stats = {};
