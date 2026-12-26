@@ -36,6 +36,7 @@ jobs:
         run: |
           node tests/selftest.js
           node tests/learn.test.js
+          node tests/export.test.js
 
       - name: Build dist/
         run: |

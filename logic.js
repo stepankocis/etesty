@@ -103,15 +103,35 @@
     });
   }
 
-  /* ---------- Statistiky: { id: { r, w, lr, lw } } ---------- */
+  /* ---------- Statistiky: { id: { r, w, lr, lw, p } } ----------
+   * p = { answerId: kolikrát } – které špatné odpovědi uživatel zvolil. Starší uložená data p nemají,
+   * takže součet v p může být menší než w. */
 
-  function record(stats, id, isRight, now) {
+  function record(stats, id, isRight, now, pick) {
     var s = stats[id] || (stats[id] = { r: 0, w: 0, lr: 0, lw: 0 });
     var t = now || Date.now();
     if (isRight) { s.r++; s.lr = Math.max(t, (s.lw || 0) + 1); }
-    else { s.w++; s.lw = Math.max(t, (s.lr || 0) + 1); }
+    else {
+      s.w++; s.lw = Math.max(t, (s.lr || 0) + 1);
+      if (pick != null) { if (!s.p) s.p = {}; s.p[pick] = (s.p[pick] || 0) + 1; }
+    }
     return s;
   }
+
+  /* ---------- Uložené zkoušky: [{ t, g, u, to, p, q }] od nejstarší ----------
+   * t = kdy byla vyhodnocena (zároveň id), g = skupina, u = sekund, to = vypršel čas, p = body,
+   * q = [[id otázky, zvolené answerId nebo null], …] v pořadí zkoušky. */
+  var EXAMS_KEPT = 20;
+
+  function examRecord(exam, score, used, timedOut, now) {
+    return {
+      t: now || Date.now(), g: exam.group, u: Math.round(used), to: !!timedOut, p: score.points,
+      q: exam.questions.map(function (q) { var a = exam.answers[q.id]; return [q.id, a == null ? null : a]; })
+    };
+  }
+
+  /** Vrací nové pole; nejstarší zkoušky nad limit zahodí. */
+  function addExam(exams, rec) { return exams.concat([rec]).slice(-EXAMS_KEPT); }
 
   /** Chybná = naposledy zodpovězena špatně (špatně později než správně). */
   function isMistake(s) { return !!s && (s.lw || 0) > (s.lr || 0); }
@@ -214,7 +234,7 @@
     EXAM_PASS_POINTS: EXAM_PASS_POINTS, EXAM_SECONDS: EXAM_SECONDS,
     shortScope: shortScope, shuffle: shuffle, answerOrder: answerOrder, questionsForGroup: questionsForGroup,
     buildExam: buildExam, examMaxPoints: examMaxPoints, scoreExam: scoreExam, normalize: normalize, search: search,
-    record: record, isMistake: isMistake, sectionStats: sectionStats, selfTest: selfTest
+    record: record, examRecord: examRecord, addExam: addExam, EXAMS_KEPT: EXAMS_KEPT, isMistake: isMistake, sectionStats: sectionStats, selfTest: selfTest
   };
   root.EtLogic = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

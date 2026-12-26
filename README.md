@@ -28,7 +28,7 @@ If a file is missing, the question shows a neat placeholder with the file name (
 
 ## Deployment
 
-The folder above is the development version: it opens from disk and loads about 40 separate files. For a web server, build the optimized version:
+The folder above is the development version: it opens from disk and loads about 45 separate files. For a web server, build the optimized version:
 
 ```sh
 python3 tools/build_dist.py            # writes dist/
@@ -37,7 +37,7 @@ python3 tools/build_dist.py --precompress   # also writes .gz/.br next to text f
 
 Then upload the **contents** of `dist/` (about 340 MB, mostly `media/`). The build doesn't change any source file. It needs Python 3 and, optionally, `ffprobe` (image sizes) and `esbuild` or `npx` (minification). Without them it still works, just with less optimization. What the build does:
 
-- **A small first load.** The text and buttons of the homepage need 6 files: the page, styles, `data` (the questions), `app` and two fonts. That's about 255 kB with brotli or 310 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) they show after about 2 s. Both scripts are `defer` in `<head>`, so they download while the page is parsed.
+- **A small first load.** The text and buttons of the homepage need 6 files: the page, styles, `data` (the questions), `app` and two fonts. That's about 260 kB with brotli or 315 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) they show after about 2 s. Both scripts are `defer` in `<head>`, so they download while the page is parsed.
 - The **3D scene** of the homepage goes in a separate `scene` file (about 235 kB with brotli). It loads after the text is on screen, about 5 s into the visit on the same slow connection. Other screens don't load it.
 - **Fonts and the homepage pictures** are copied into `assets/` with a hash in their names, and the paths in the styles are rewritten to match.
 - The **Učení** widgets and text go in a separate `learn` file (about 1.1 MB compressed, 0.85 MB of it rendered pictures). It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
@@ -88,15 +88,39 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 - **Úspěšnost podle okruhů**, plus a button to reset the statistics. Statistics live in `localStorage` in your browser only.
 - **Hledání** in questions and answers. Diacritics don't matter.
 - **Učení:** 59 topics across the seven test sections. Each has a short explanation, the relevant § of the law, custom interactive diagrams (right-of-way trainer, stopping distance, lights, signs, first aid…), sample questions and a "Procvičit téma" button. The overview puts your weakest topics first. In practice and in the exam review, every question has a "Proč? → téma" link.
-- **Real addresses:** every screen has its own address (`#/testy`, `#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
+- **Rozbor chyb s AI:** exports your results as a text you give to any AI assistant, see [Export for AI](#export-for-ai).
+- **Real addresses:** every screen has its own address (`#/testy`, `#/uceni`, `#/uceni/rules.speed`, `#/hledat`, `#/procvicovani`, `#/zkouska`, `#/vysledky`, `#/export`), so the browser's back and forward buttons, touchpad gestures and `Alt+←` work. Scroll position is restored when you go back. Leaving a running exam asks for confirmation.
 - **Klávesnice:** `1`–`3` picks an answer, `Enter` or `→` goes to the next question, `←` goes back.
 - Answers are **reshuffled** with a Fisher–Yates shuffle every time a question is shown. During one exam the order stays fixed, and it changes again on restart and in the review. Correctness is always checked by `answerId`.
+
+## Export for AI
+
+"Rozbor chyb s AI" (at the bottom of Testy and in the exam results, address `#/export`) turns your results into one Markdown text. Copy it into a chat or attach it as a file. The page itself sends nothing anywhere. You can export one exam (the last 20 are kept) or all mistakes in the chosen group.
+
+The format is Markdown because an assistant and a person can both read it as it is, and it takes far fewer characters than JSON. The text has to work on its own, so it contains:
+
+- **instructions for the assistant** (explain, find patterns, write new questions, don't invent paragraphs or pictures);
+- **the result**: points, time and sections, or the overall statistics and exam history;
+- **the mistakes by topic**, weakest first. Every question has all its answers, marked `[SPRÁVNĚ]` (correct) and `[UŽIVATEL ZVOLIL]` (picked), how many times you got it wrong, the relevant § and a summary of the topic;
+- **an appendix** with the full Učení text for up to 8 of those topics.
+
+The overall export holds at most 40 questions, so it still fits in a chat. Questions you last answered wrong go first, and the rest are listed only as counts.
+
+**Pictures:** about half the questions have a picture or a video, which the assistant can't see. Where the picture is mainly a road sign or a symbol, `learn/media-signs.js` says in words what it shows, and the export adds the signs it is easily confused with. All other scenes and all videos are marked `BEZ POPISU` (no description) and the assistant is told not to guess. On an `https://` site the export also includes the address of the `media/` folder. After changing `questions.json`, run `node tests/export.test.js`: it reports descriptions of files that no longer exist and picture answers without a description.
+
+**What is stored** (in `localStorage`):
+
+| Key | Content |
+|---|---|
+| `etesty.stats.v1` | `{ questionId: { r, w, lr, lw, p } }`: right and wrong counts, last times, and `p` = `{ answerId: count }` of the wrong answers picked. Data saved before `p` existed still works; the export says for how many mistakes the picked answer is unknown. |
+| `etesty.exams.v1` | the last 20 exams: `{ t, g, u, to, p, q }` = time, group, seconds used, timed out, points, `[[questionId, answerId or null], …]` |
 
 ## Checks
 
 - In the browser, click "Autotest" at the bottom of the page.
 - In the terminal, run `node tests/selftest.js`. It checks the shuffle (all answer orders appear, roughly evenly) and generates 500 exams for each group, checking that each has 25 questions and 50 points.
 - Run `node tests/learn.test.js` (add `--strict` to treat warnings as errors). It checks that topics, content blocks, widgets, signs and question tags all fit together. It also runs the right-of-way engine's own scenario test.
+- Run `node tests/export.test.js`. It checks what gets stored, the text of the AI export and the picture descriptions.
 - Open `learn/gallery.html` for a development preview. It accepts `?w=<widget>`, `&opts=<json>`, `?topic=<id>`, `?scope=<section>`, `?signs=1` and `?gfx=1`.
 - In the terminal, `tools/shot.sh "<page?query>" out.png [width] [height] [dark]` takes a headless-Chromium screenshot, and `tools/console.sh "<page?query>"` prints JavaScript errors.
 
@@ -106,6 +130,7 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 |---|---|
 | `index.html`, `style.css` | page and styles (automatic light and dark mode) |
 | `logic.js` | logic without the DOM: shuffle, exam building, scoring, search, statistics |
+| `export.js` | text of the AI export, logic without the DOM |
 | `app.js` | user interface |
 | `home/home.js`, `home/home.css` | homepage: chapters, texts, camera path (`CAM`) and what happens at each point of the scroll (`worldAt`) |
 | `home/scene.js` | the 3D engine (WebGL 2, no library): wet road with reflections, headlights, signs, fog |
@@ -120,10 +145,11 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 | `tools/build_dist.py` | builds the deployable `dist/` (see Deployment) |
 | `dist/` | generated output for the web server, don't edit |
 | `tests/selftest.js` | logic test (Node) |
-| `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared graphics and motion), `sprites.js` (generated: rendered vehicles, people, trees and surfaces), `signs-symbols.js` (generated: sign symbols), `signs-lib.js` and `signs-data.js` (road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
+| `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared graphics and motion), `sprites.js` (generated: rendered vehicles, people, trees and surfaces), `signs-symbols.js` (generated: sign symbols), `signs-lib.js` and `signs-data.js` (road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `media-signs.js` (which signs are in the question pictures, for the AI export), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
 | `tools/render/` | Python + Blender sources of the rendered pictures → `learn/sprites.js`. Needed only when you change a picture; see `learn/AGENTS.md`. |
 | `tools/webcar.py` | builds the car model → `home/car-data.js`; needs `numpy`, `scikit-image` and `fast-simplification`. Needed only when you change the car. |
 | `tools/home_world.js` | `node tools/home_world.js` → `home/world-data.js`, from the signs and trees in `learn/` |
 | `tools/signs/` | traces the official sign symbols (`symbols.json`) → `learn/signs-symbols.js`; needs `potrace` and `ffmpeg` |
 | `tools/tag_questions.py` | maps questions to topics (`learn/tags.js`; manual fixes in `tools/tag_overrides.json`); `build_data.py` runs it automatically |
 | `tests/learn.test.js` | consistency test for the Učení section (Node) |
+| `tests/export.test.js` | test of the AI export (Node) |

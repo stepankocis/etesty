@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var L = window.EtLogic;
+  var L = window.EtLogic, X = window.EtExport;
   var ALL = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : null;
   var app = document.getElementById("app");
   var footer = document.getElementById("footer");
@@ -10,7 +10,7 @@
   var GROUP_INFO = { A: "motocykl", B: "osobní auto", BE: "osobní auto s přívěsem", C: "nákladní auto", CE: "nákladní auto s přívěsem", D: "autobus", DE: "autobus s přívěsem" };
 
   /* ---------- localStorage (vždy v try/catch) ---------- */
-  var KEY_GROUP = "etesty.group", KEY_STATS = "etesty.stats.v1", KEY_PREFS = "etesty.prefs";
+  var KEY_GROUP = "etesty.group", KEY_STATS = "etesty.stats.v1", KEY_EXAMS = "etesty.exams.v1", KEY_PREFS = "etesty.prefs";
   var store = {
     get: function (k, def) {
       try { var v = window.localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; }
@@ -23,6 +23,8 @@
 
   var stats = store.get(KEY_STATS, {}) || {};
   if (typeof stats !== "object") stats = {};
+  var exams = store.get(KEY_EXAMS, []);
+  exams = Array.isArray(exams) ? exams.filter(function (e) { return e && Array.isArray(e.q); }) : [];
   var prefs = Object.assign({ scope: "", order: "random", searchAll: false }, store.get(KEY_PREFS, {}) || {});
   var group = store.get(KEY_GROUP, "B");
   if (L.GROUPS.indexOf(group) === -1) group = "B";
@@ -194,9 +196,9 @@
   /* ---------- Adresy a historie ----------
    * Každá obrazovka má vlastní adresu (#/uceni/rules.speed …) a vlastní záznam v historii,
    * takže funguje tlačítko Zpět, gesto na touchpadu i Alt+←. Hash, protože web běží z file://. */
-  var ROUTES = { home: "", tests: "testy", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest" };
+  var ROUTES = { home: "", tests: "testy", learn: "uceni", search: "hledat", practice: "procvicovani", exam: "zkouska", results: "vysledky", selftest: "autotest", export: "export" };
   var EXIT_EXAM_MSG = "Opravdu ukončit rozpracovanou zkoušku? Odpovědi se nevyhodnotí.";
-  var TITLES = { tests: "Testy", learn: "Učení", search: "Hledat v otázkách", practice: "Procvičování", exam: "Zkouška", results: "Výsledek zkoušky", selftest: "Autotest" };
+  var TITLES = { tests: "Testy", learn: "Učení", search: "Hledat v otázkách", practice: "Procvičování", exam: "Zkouška", results: "Výsledek zkoušky", selftest: "Autotest", export: "Rozbor chyb s AI" };
   var navFresh = true;       // nová navigace → nahoru; Zpět/Vpřed → obnovit pozici
   var scrollMem = {};        // hash → scrollY
   var currentKey = null;
@@ -290,6 +292,7 @@
     else if (view === "results") renderResults();
     else if (view === "search") renderSearch();
     else if (view === "selftest") renderSelfTest();
+    else if (view === "export") renderExport();
     else if ((view === "learn" || view === "topic") && !learnReady()) renderLearnLoading();
     else if (view === "learn") renderLearn();
     else if (view === "topic") renderTopic();
@@ -383,7 +386,7 @@
           seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === this ? "true" : "false"); }, this);
         } }));
     });
-    var guide = h("ul", { class: "guide" }), aside = h("div", { class: "tests-aside" }), list = h("ul", { class: "scopes" }), resetBox = h("div");
+    var guide = h("ul", { class: "guide" }), aside = h("div", { class: "tests-aside" }), list = h("ul", { class: "scopes" }), resetBox = h("div"), exportBox = h("div", { class: "tests-export" });
 
     function start(scope) {
       var qs = pool().filter(function (q) { return !scope || q.scope === scope; });
@@ -411,17 +414,28 @@
         ? [h("b", { text: Math.round(R / (R + W) * 100) + " %" }), h("p", { text: "úspěšnost ve skupině " + group + " z " + fmtNum(R + W) + " " + plural(R + W, "odpovědi", "odpovědí", "odpovědí") + ". Na zkoušku potřebujete aspoň 86 %." })]
         : [h("b", { text: "43/50" }), h("p", { text: "Tolik bodů stačí ke složení zkoušky. Až něco odpovíte, uvidíte tady svou úspěšnost." })]);
       clear(resetBox);
-      if (Object.keys(stats).length) resetBox.appendChild(h("button", { class: "btn ghost small danger", type: "button", text: "Vynulovat statistiky", onclick: function () {
-        if (!window.confirm("Smazat všechny statistiky a seznam chybných otázek?")) return;
-        stats = {}; store.remove(KEY_STATS); fill();
+      if (Object.keys(stats).length || exams.length) resetBox.appendChild(h("button", { class: "btn ghost small danger", type: "button", text: "Vynulovat statistiky", onclick: function () {
+        if (!window.confirm("Smazat všechny statistiky, seznam chybných otázek a uložené zkoušky?")) return;
+        stats = {}; store.remove(KEY_STATS);
+        exams = []; store.remove(KEY_EXAMS);
+        fill();
       } }));
+      var canExport = exportOptions().length > 0;
+      clear(exportBox);
+      append(exportBox, [
+        h("p", { text: canExport
+          ? "Připravíme text s vašimi chybami, správnými odpověďmi a výkladem. Vložte ho do ChatGPT, Claude nebo jiné AI: vysvětlí, v čem chybujete, a vymyslí nové otázky na procvičení."
+          : "Až něco zkazíte nebo dokončíte zkoušku, připravíme tady text pro ChatGPT, Claude nebo jinou AI. Vysvětlí vám chyby a vymyslí nové otázky." }),
+        h("button", { class: "btn", type: "button", disabled: !canExport, text: "Připravit rozbor", onclick: function () { openExport("all"); } })
+      ]);
     }
     fill();
     append(app, [
       h("div", { class: "tests-top" }, h("h1", { text: "Testy" })),
       h("div", { class: "tests-groups" }, groupPicker(fill)),
       h("div", { class: "tests-guide" }, guide, aside),
-      h("section", { class: "section" }, h("div", { class: "section-head" }, h("h2", { text: "Procvičování po okruzích" }), seg), list, resetBox)
+      h("section", { class: "section" }, h("div", { class: "section-head" }, h("h2", { text: "Procvičování po okruzích" }), seg), list, resetBox),
+      h("section", { class: "section" }, h("div", { class: "section-head" }, h("h2", { text: "Rozbor chyb s AI" })), exportBox)
     ]);
   }
 
@@ -499,7 +513,7 @@
     p.picked = id;
     var ok = id === q.ok; // správnost podle answerId
     if (ok) p.right++; else p.wrong++;
-    L.record(stats, q.id, ok); saveStats();
+    L.record(stats, q.id, ok, null, id); saveStats();
     showPracticeResult(id);
     var tally = app.querySelector(".tally");
     if (tally) { clear(tally); append(tally, tallyParts(p)); tally.setAttribute("aria-label", "Správně " + p.right + ", špatně " + p.wrong); }
@@ -665,12 +679,15 @@
     // Do statistik se počítají jen zodpovězené otázky.
     e.questions.forEach(function (q) {
       var pick = e.answers[q.id];
-      if (pick != null) L.record(stats, q.id, pick === q.ok);
+      if (pick != null) L.record(stats, q.id, pick === q.ok, null, pick);
     });
     saveStats();
+    var rec = L.examRecord(e, score, used, timedOut);
+    exams = L.addExam(exams, rec);
+    store.set(KEY_EXAMS, exams);
     var reviewOrders = {};
     e.questions.forEach(function (q) { reviewOrders[q.id] = L.answerOrder(q); }); // při vyhodnocení znovu zamíchat
-    results = { exam: e, score: score, used: used, timedOut: timedOut, orders: reviewOrders, onlyWrong: false };
+    results = { exam: e, score: score, used: used, timedOut: timedOut, orders: reviewOrders, onlyWrong: false, examId: rec.t };
     exam = null;
     go("results", { replace: true }); // zkouška už neexistuje – Zpět z výsledků vede tam, odkud se zkouška spustila
   }
@@ -696,6 +713,7 @@
             startPractice(L.shuffle(wrong), "Chyby ze zkoušky", "mistakes");
           } }) : null,
           h("button", { class: "btn" + (s.passed ? " primary" : ""), type: "button", text: "Nová zkouška", onclick: startExam }),
+          s.correct < s.total ? h("button", { class: "btn", type: "button", text: "Rozbor chyb s AI", onclick: function () { openExport(r.examId); } }) : null,
           h("button", { class: "btn ghost", type: "button", text: "Zpět na testy", onclick: function () { go("tests"); } }))),
       h("div", { class: "score" }, String(s.points), h("small", { text: "z " + s.max + " bodů" }))));
     app.appendChild(road);
@@ -743,6 +761,104 @@
       if (!ok) { var why = whyLinks(q, false); if (why) card.appendChild(why); }
       app.appendChild(card);
     });
+  }
+
+  /* ---------- Export pro AI (text skládá export.js) ---------- */
+  var exportSel = "all"; // "all" nebo čas uložené zkoušky (rec.t)
+
+  function openExport(sel) { exportSel = sel; go("export"); }
+
+  function exportSource() {
+    return { all: ALL, stats: stats, exams: exams, group: group, learn: LN, mediaUrl: location.protocol === "https:" ? new URL("media/", location.href).href : "" };
+  }
+
+  /** Co se dá exportovat: chyby zvolené skupiny a uložené zkoušky od nejnovější. */
+  function exportOptions() {
+    var out = [], n = X.wrongQuestions(exportSource()).length;
+    if (n) out.push({ value: "all", label: "Všechny chyby: " + n + " " + plural(n, "otázka", "otázky", "otázek") + " (" + group + ")" });
+    exams.slice().reverse().forEach(function (e) {
+      out.push({ value: e.t, label: "Zkouška " + X.fmtDateTime(e.t) + ": " + e.p + " b. (" + e.g + ")" });
+    });
+    return out;
+  }
+
+  /** V nasazené verzi se výklad témat načítá až tady; bez něj export funguje také, jen je chudší. */
+  function renderExport() {
+    if (learnReady()) { renderExportForm(); return; }
+    var box = h("div", { class: "notice", role: "status", text: "Připravuji export…" });
+    app.appendChild(box);
+    learnChunk.load(function () { if (box.isConnected) { clear(app); renderExportForm(); } });
+  }
+
+  function renderExportForm() {
+    var options = exportOptions();
+    app.appendChild(h("div", { class: "hero" }, h("h1", { text: "Rozbor chyb s AI" }),
+      h("p", { text: "Zkopírujte text do chatu s AI (ChatGPT, Claude, Gemini…) nebo ho přiložte jako soubor. Pokyny pro AI už obsahuje: vysvětlí vám chyby, najde, co se opakuje, a připraví nové otázky." })));
+    if (!options.length) {
+      app.appendChild(h("div", { class: "notice" }, h("strong", { text: "Zatím není co rozebírat." }), " Zkuste si otázky procvičit nebo spusťte zkoušku nanečisto."));
+      app.appendChild(h("button", { class: "btn", type: "button", text: "Zpět na testy", onclick: function () { go("tests"); } }));
+      return;
+    }
+
+    var sel = h("select", { class: "select", id: "exportSel" }, options.map(function (o) { return h("option", { value: o.value, text: o.label }); }));
+    var known = options.some(function (o) { return o.value === exportSel; });
+    sel.value = String(known ? exportSel : options[0].value);
+    var info = h("p", { class: "muted", id: "exportInfo" });
+    var area = h("textarea", { class: "export-text", id: "exportText", readonly: true, rows: 14, spellcheck: "false", "aria-describedby": "exportInfo" });
+    var status = h("p", { class: "export-status", role: "status" });
+    var out = null;
+
+    function fill() {
+      var o = exportSource();
+      exportSel = sel.value === "all" ? "all" : Number(sel.value);
+      out = exportSel === "all" ? X.all(o) : X.exam(o, exams.filter(function (e) { return e.t === exportSel; })[0]);
+      area.value = out.text;
+      area.scrollTop = 0;
+      status.textContent = "";
+      info.textContent = (!out.total ? "V této zkoušce nebyla žádná chyba, text obsahuje jen výsledek."
+        : out.questions < out.total ? "Text obsahuje " + out.questions + " nejdůležitějších z " + out.total + " chybných otázek a výklad k nejslabším tématům."
+        : "Text obsahuje " + out.total + " " + plural(out.total, "chybnou otázku", "chybné otázky", "chybných otázek") + (exportSel === "all" ? "" : " (včetně nezodpovězených)") + " a výklad k nejslabším tématům.") +
+        " Délka: " + fmtNum(out.text.length) + " znaků.";
+    }
+    sel.addEventListener("change", fill);
+
+    app.appendChild(h("div", { class: "card export" },
+      h("label", { class: "field", for: "exportSel" }, "Co exportovat", sel),
+      info,
+      h("div", { class: "btn-row" },
+        h("button", { class: "btn primary", type: "button", text: "Zkopírovat text", onclick: function () {
+          copyText(area, function (ok) {
+            status.textContent = ok ? "Zkopírováno. Teď text vložte do chatu s AI."
+              : "Kopírování se nepovedlo. Text je označený, zkopírujte ho ručně, nebo stáhněte soubor.";
+          });
+        } }),
+        h("button", { class: "btn", type: "button", text: "Stáhnout soubor", onclick: function () {
+          downloadText(out.filename, out.text);
+          status.textContent = "Soubor " + out.filename + " přiložte v chatu s AI.";
+        } })),
+      status,
+      h("label", { class: "field", for: "exportText" }, "Náhled", area),
+      h("p", { class: "muted", text: "Stránka nic neodesílá. Text se k AI dostane, až když ho tam sami vložíte. Osobní údaje v něm nejsou, jen vaše odpovědi a výsledky. Obrázky a videa AI neuvidí; značky jsou popsané slovy, u ostatních záběrů jí můžete poslat snímek obrazovky." })));
+    fill();
+  }
+
+  /** navigator.clipboard nemusí být k dispozici (starší prohlížeč, http), pak se kopíruje označený text. */
+  function copyText(area, done) {
+    function legacy() {
+      var ok = false;
+      area.focus(); area.setSelectionRange(0, area.value.length);
+      try { ok = document.execCommand("copy"); } catch (e) { /* nic */ }
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(area.value).then(function () { done(true); }, legacy);
+    else legacy();
+  }
+
+  function downloadText(name, text) {
+    var url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    var a = h("a", { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
   }
 
   /* ---------- Hledání ---------- */
