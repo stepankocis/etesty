@@ -97,13 +97,13 @@
 
   function worldAt(T, o) {
     var s = stopping(o.speed), y = carY(T, s), T5 = 5.30;
-    var cars = [{ x: LANE, y: y, h: 0, paint: WHITE, lights: o.lights, brake: o.brake, reverse: o.reverse, pitch: o.pitch, spin: y / .315 }];
+    var cars = [{ x: LANE, y: y, h: 0, paint: WHITE, lights: o.lights, brake: o.brake, reverse: o.reverse, pitch: o.pitch, spin: y / .322 }];
     if (T < 2.86) { // protijedoucí auto mezi značkami
-      if (T > 1.98) { var oy = mix(300, 60, ramp(T, 1.98, 2.7)); cars.push({ x: -LANE, y: oy, h: Math.PI, paint: RED, lights: 1, spin: -oy / .315 }); }
+      if (T > 1.98) { var oy = mix(300, 60, ramp(T, 1.98, 2.7)); cars.push({ x: -LANE, y: oy, h: Math.PI, model: "suv", paint: RED, lights: 1, spin: -oy / .35 }); }
     } else if (T < 4.25) { // křižovatka: modré (od severu), žluté (od východu)
       var by = mix(250.5, 196, Math.pow(ramp(T, 3.47, 3.68), 1.7)), yx = mix(10.5, -46, Math.pow(ramp(T, 3.58, 3.80), 1.7));
-      cars.push({ x: -LANE, y: by, h: Math.PI, paint: BLUE, lights: 1, spin: -by / .315, vis: T < 4.1 ? 1 : 0 });
-      cars.push({ x: yx, y: CROSS + LANE, h: -Math.PI / 2, paint: YELLOW, lights: 1, spin: -yx / .315, vis: T < 4.0 ? 1 : 0 });
+      cars.push({ x: -LANE, y: by, h: Math.PI, model: "suv", paint: BLUE, lights: 1, spin: -by / .35, vis: T < 4.1 ? 1 : 0 });
+      cars.push({ x: yx, y: CROSS + LANE, h: -Math.PI / 2, model: "city", paint: YELLOW, lights: 1, spin: -yx / .30, vis: T < 4.0 ? 1 : 0 });
     }
     var decals = [];
     PAINTED.forEach(function (d) { decals.push({ id: d.id, x: d.x, y: d.y, w: d.w, h: d.h, lines: d.lines, c: [.80, .81, .82], a: T < 2.6 ? 1 : 0 }); });

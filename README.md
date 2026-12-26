@@ -38,7 +38,7 @@ python3 tools/build_dist.py --precompress   # also writes .gz/.br next to text f
 Then upload the **contents** of `dist/` (about 340 MB, mostly `media/`). The build doesn't change any source file. It needs Python 3 and, optionally, `ffprobe` (image sizes) and `esbuild` or `npx` (minification). Without them it still works, just with less optimization. What the build does:
 
 - **A small first load.** The text and buttons of the homepage need 6 files: the page, styles, `data` (the questions), `app` and two fonts. That's about 260 kB with brotli or 315 kB with gzip. On a slow mobile connection (1.6 Mbit/s, 150 ms latency, gzip) they show after about 2 s. Both scripts are `defer` in `<head>`, so they download while the page is parsed.
-- The **3D scene** of the homepage goes in a separate `scene` file (about 235 kB with brotli). It loads after the text is on screen, about 5 s into the visit on the same slow connection. Other screens don't load it.
+- The **3D scene** of the homepage goes in a separate `scene` file (about 325 kB with brotli). It loads after the text is on screen, roughly 5 to 6 s into the visit on the same slow connection. Other screens don't load it.
 - **Fonts and the homepage pictures** are copied into `assets/` with a hash in their names, and the paths in the styles are rewritten to match.
 - The **Učení** widgets and text go in a separate `learn` file (about 1.1 MB compressed, 0.85 MB of it rendered pictures). It loads only when someone opens Učení, and the browser prefetches it once the page is idle. In the development version everything still loads at once.
 - The questions are stored as UTF-8 instead of `\uXXXX` escapes (−20 % raw). Images get `width` and `height`, so the page doesn't jump while they load.
@@ -141,7 +141,7 @@ The text is `setup()` in `export.js`. It takes the exam numbers from `logic.js` 
 | `app.js` | user interface |
 | `home/home.js`, `home/home.css` | homepage: chapters, texts, camera path (`CAM`) and what happens at each point of the scroll (`worldAt`) |
 | `home/scene.js` | the 3D engine (WebGL 2, no library): wet road with reflections, headlights, signs, fog |
-| `home/car-data.js`, `home/world-data.js` | generated: car model, and signs and trees for the scene |
+| `home/car-data.js`, `home/world-data.js` | generated: the three car models (driving-school hatchback, SUV, city car), and signs and trees for the scene |
 | `home/poster-*.avif` | still pictures for browsers without WebGL 2 |
 | `fonts/` | Special Gothic (three widths, subset for Czech), SIL Open Font License, see `fonts/OFL.txt` |
 | `build_data.py` | `questions.json` → `data.js` |
@@ -154,7 +154,7 @@ The text is `setup()` in `export.js`. It takes the exam numbers from `logic.js` 
 | `tests/selftest.js` | logic test (Node) |
 | `learn/` | Učení section: `taxonomy.js` (topic list), `core.js` (registry and block rendering), `gfx.js` (shared graphics and motion), `sprites.js` (generated: rendered vehicles, people, trees and surfaces), `signs-symbols.js` (generated: sign symbols), `signs-lib.js` and `signs-data.js` (road signs), `rightofway.js` (right-of-way engine), `tags.js` (question → topic, generated), `media-signs.js` (which signs are in the question pictures, for the AI export), `widgets/`, `content/`, `css/`. Conventions are in `learn/AGENTS.md`. |
 | `tools/render/` | Python + Blender sources of the rendered pictures → `learn/sprites.js`. Needed only when you change a picture; see `learn/AGENTS.md`. |
-| `tools/webcar.py` | builds the car model → `home/car-data.js`; needs `numpy`, `scikit-image` and `fast-simplification`. Needed only when you change the car. |
+| `tools/webcar.py` | `blender -b --python-exit-code 1 -P tools/webcar.py` builds the car models → `home/car-data.js` (about 25 s, needs only Blender). Needed only when you change a car. Afterwards re-render `home/poster-*.avif`, which show the hatchback. |
 | `tools/home_world.js` | `node tools/home_world.js` → `home/world-data.js`, from the signs and trees in `learn/` |
 | `tools/signs/` | traces the official sign symbols (`symbols.json`) → `learn/signs-symbols.js`; needs `potrace` and `ffmpeg` |
 | `tools/tag_questions.py` | maps questions to topics (`learn/tags.js`; manual fixes in `tools/tag_overrides.json`); `build_data.py` runs it automatically |

@@ -7,13 +7,14 @@
  *   HomeScene.create(canvas, function (scene) { … })   scene = null, když WebGL2 není k dispozici
  *   scene.resize(), scene.render(stav), scene.project([x, y, z]) → [px, py, před kamerou?], scene.dispose()
  *
- * Stav viz home/home.js. Podklady: home/car-data.js (síť auta), home/world-data.js (značky a stromy). */
+ * Stav viz home/home.js. Podklady: home/car-data.js (modely aut), home/world-data.js (značky a stromy). */
 (function (root) {
   "use strict";
 
   var CROSS = 240, LAMP_STEP = 30, LAMP_Y0 = 14, LAMP_X = 4.4, LAMP_H = 6.6;
   var NO_LAMP = [-16, 404]; // stály by v záběru před nadpisem (úvod) a před cedulí konce obce (na mobilu)
   var N_CARS = 3;
+  var PLATES = { hatch: "L43 0050", suv: "5P7 3130", city: "3C2 5070" };
 
   /* ======================= Shadery ======================= */
   var COMMON = `
@@ -197,34 +198,34 @@
     }`;
   }
 
-  /* Karoserie: lak, okna a světla podle masek promítnutých z boku, shora, zepředu a zezadu (jako tools/render/skin.py). */
+  /* Auto: každý vrchol nese číslo materiálu (viz K v tools/webcar.py). Sklo a kryty světel se kreslí průhledně nakonec. */
   var CAR_VS = `#version 300 es
   ${COMMON}
-  in vec3 aPos; in vec4 aNA; in float aKind;
-  uniform mat4 uVP, uM; uniform vec3 uLo, uSize;
-  out vec3 vP, vN, vL, vLN; out float vA, vK;
+  in vec4 aPos, aNA; // poloha + materiál, normála + zastínění
+  uniform mat4 uVP, uM; uniform vec3 uLo; uniform float uStep;
+  out vec3 vP, vN, vL; out float vA; flat out int vK;
   void main() {
-    vec3 l = uLo + (aPos * .5 + .5) * uSize;
-    vL = l; vLN = aNA.xyz; vA = aNA.w; vK = aKind;
-    vec4 w = uM * vec4(l, 1.); vP = w.xyz; vN = mat3(uM) * aNA.xyz; gl_Position = uVP * w;
+    vL = uLo + aPos.xyz * uStep; vA = aNA.w; vK = int(aPos.w + .5);
+    vec4 w = uM * vec4(vL, 1.); vP = w.xyz; vN = mat3(uM) * aNA.xyz; gl_Position = uVP * w;
   }`;
   var CAR_FS = `#version 300 es
   ${COMMON}
-  in vec3 vP, vN, vL, vLN; in float vA, vK; out vec4 o;
-  uniform sampler2D uMask0, uMask1; uniform vec3 uPaint; uniform float uWheel; uniform vec4 uFx; uniform float uAlpha;
-  /* Okolí, které se zrcadlí v laku: obloha, obzor, mokrá silnice a řada lamp nad ní. */
+  in vec3 vP, vN, vL; in float vA; flat in int vK; out vec4 o;
+  uniform vec3 uPaint; uniform vec4 uFx; uniform float uFlip;
+  /* Okolí, které se zrcadlí v laku: obloha, pás stromů na obzoru, mokrá silnice a řada lamp nad ní. */
   vec3 env(vec3 r, float rough) {
     vec3 up = skyCol(normalize(vec3(r.xy, abs(r.z) + rough * .12)));
-    vec3 gr = mix(vec3(.16, .17, .18), vec3(.010, .016, .028), uNight) + up * mix(.12, .16, uNight);
-    float hill = smoothstep(.0, .10 + rough * .3, r.z);
-    vec3 c = mix(gr, up, smoothstep(-.03 - rough * .3, .05 + rough * .3, r.z));
-    c *= mix(mix(.62, .42, uNight), 1., hill);
+    vec3 gr = mix(vec3(.13, .14, .15), vec3(.010, .016, .028), uNight) + up * mix(.10, .16, uNight);
+    float a = atan(r.x, r.y), top = .115 + .030 * sin(a * 5. + 1.) + .012 * sin(a * 11.), s = .045 + rough * .4;
+    vec3 trees = mix(vec3(.085, .115, .10), vec3(.008, .018, .036), uNight) + fogCol(r) * .12;
+    vec3 c = mix(trees, up, smoothstep(top - s, top + s, r.z));
+    c = mix(gr, c, smoothstep(-.02 - rough * .3, .015 + rough * .3, r.z));
     if (r.z > .03) {
       vec2 h = vP.xy + r.xy * (LH - vP.z) / r.z;
-      float dy = mod(h.y - L0 + .5 * LS, LS) - .5 * LS, s = .22 + rough * 2.6;
+      float dy = mod(h.y - L0 + .5 * LS, LS) - .5 * LS, w = .22 + rough * 2.6;
       vec2 b = abs(vec2(h.x - LX + .35, dy)) - vec2(.75, .28);
       float bd = length(max(b, 0.));
-      c += LAMP * uNight * exp(-bd * bd / (s * s)) * 7.5 / (1. + rough * 14.);
+      c += LAMP * uNight * exp(-bd * bd / (w * w)) * 7.5 / (1. + rough * 14.);
       // měkké světlo nad vozovkou: dlouhý odlesk podél auta
       float soft = exp(-pow((h.x + 2.6) / 2.1, 2.)) * smoothstep(60., 6., abs(h.y - vP.y));
       c += mix(vec3(.55), vec3(.10, .17, .30), uNight) * soft;
@@ -233,35 +234,38 @@
   }
   void main() {
     vec3 N = normalize(vN), V = uEye - vP; float dist = length(V); V /= dist;
-    vec3 L = normalize(vLN), R = reflect(-V, N);
-    float nv = clamp(dot(N, V), 0., 1.);
-    vec3 m0 = vec3(0.), m1 = vec3(0.); vec2 soft = vec2(0.);
-    if (uWheel < .5) {
-      float ax = abs(vL.x), nx = abs(L.x), ny = abs(L.y), nz = max(L.z, 0.);
-      float bias = .95 + step(1.62, abs(vL.y)) * 2.2; vec2 uv;
-      if (nx > ny * bias && nx > nz * .8) uv = vec2(vL.y + 2.2, 1.56 - vL.z);
-      else if (vL.y > 1.50 && L.y > .26 && vL.z < .87) uv = vec2(ax, 4.34 - vL.z);
-      else if (vL.y < -1.40 && L.y < -.20) uv = vec2(1.2 + ax, 4.34 - vL.z);
-      else uv = vec2(vL.y + 2.2, 1.60 + ax);
-      float lod = max(0., log2(length(fwidth(vL)) * .7 * float(textureSize(uMask0, 0).x) / 4.4));
-      m0 = textureLod(uMask0, uv / 4.4, lod).rgb; m1 = textureLod(uMask1, uv / 4.4, lod).rgb;
-      soft = textureLod(uMask1, uv / 4.4, 3.6 + log2(float(textureSize(uMask0, 0).x) / 2048.)).rg;
-      m1.b *= smoothstep(.29, .33, ax); // SPZ se kreslí zvlášť
-      float low = smoothstep(.235, .20, vL.z); m0 = mix(m0, vec3(0., 1., 0.), low); m1 *= 1. - low; // spodek nárazníků a prahů
+    bool inside = gl_FrontFacing != (uFlip > 0.);
+    if (inside) N = -N;
+    vec3 R = reflect(-V, N);
+    float nv = clamp(dot(N, V), 0., 1.), ao = vA;
+
+    vec3 alb = uPaint, on = vec3(0.); float spec = 1., rough = .03, f0 = .045, alpha = 1.;
+    if (vK == 1) { alb = vec3(.004, .006, .008); f0 = .06; alpha = vL.y < -.22 ? .80 : .58; }
+    else if (vK == 2) { alb = vec3(.008); f0 = .05; rough = .05; }
+    else if (vK == 3) { alb = vec3(.013); spec = .35; rough = .55; }
+    else if (vK == 4) { alb = vec3(.12); f0 = .62; rough = .08; }
+    else if (vK == 5) { alb = vec3(.006); f0 = .045; spec = .55; alpha = .06; }
+    else if (vK == 6) { alb = vec3(.030, .032, .036); f0 = .08; rough = .25; spec = .7; }
+    else if (vK == 7) { alb = vec3(.55, .57, .60); on = vec3(1., .96, .90) * uFx.x * mix(1.7, 5.5, uNight); }
+    else if (vK == 8) { alb = vec3(.32, .008, .008); on = vec3(1., .030, .018) * (uFx.x * mix(.55, 1.9, uNight) + uFx.y * 6.); }
+    else if (vK == 9) { alb = vec3(.13, .004, .005); f0 = .06; on = vec3(1., .030, .018) * (.012 + uFx.x * .05 * uNight + uFx.y * .30); }
+    else if (vK == 10) { alb = vec3(.42, .17, .06); }
+    else if (vK == 11) { alb = vec3(.50, .51, .53); on = vec3(1., .97, .9) * uFx.z * 5.; }
+    else if (vK == 12) { alb = vec3(.030, .032, .036); spec = .15; rough = .7; ao = max(ao, .12); }
+    else if (vK == 13) { // mřížka: vodorovné lamely
+      float q = vL.z / .0235, f = fwidth(q), t = abs(fract(q) - .5) * 2.;
+      float bar = mix(smoothstep(.42 - f * 2., .42 + f * 2., t), .45, smoothstep(.35, .9, f));
+      alb = vec3(.004); spec = .9 * bar; rough = .22;
+      ao *= .35 + .65 * bar; f0 = .07;
     }
-    float ao = vA;
-    vec3 alb = uPaint; float spec = 1., rough = .03, f0 = .045, metal = 0.;
-    if (uWheel > .5) {
-      if (vK < .5) { alb = vec3(.012); spec = .25; rough = .5; }
-      else if (vK < 1.5) { alb = vec3(.42, .44, .47); f0 = .5; rough = .22; spec = .9; }
-      else { alb = vec3(.015); spec = .1; rough = .6; }
+    else if (vK == 14) { alb = vec3(.014); spec = .22; rough = .55; }
+    else if (vK == 15) { alb = vec3(.30, .31, .33); f0 = .52; rough = .16; }
+    else if (vK == 16) { alb = vec3(.020, .021, .023); f0 = .06; rough = .20; spec = .8; }
+    else if (vK == 17) { // spára užší než obrazový bod by se rozpadla na tečky, proto s dálkou splývá s lakem
+      float line = clamp(.0062 / length(fwidth(vL)), 0., 1.);
+      alb = mix(uPaint, vec3(.010), line); spec = 1. - line; ao *= 1. - .5 * line;
     }
-    alb = mix(alb, vec3(.004, .006, .009), m0.r); f0 = mix(f0, .075, m0.r);
-    alb = mix(alb, vec3(.010), m0.g); spec = mix(spec, .22, m0.g); rough = mix(rough, .35, m0.g);
-    alb = mix(alb, vec3(.5), m0.b); f0 = mix(f0, .55, m0.b);
-    alb = mix(alb, vec3(.42, .45, .48), m1.r); f0 = mix(f0, .16, m1.r);
-    alb = mix(alb, vec3(.26, .004, .004), m1.g);
-    alb = mix(alb, vec3(.62), m1.b);
+    if (inside && vK != 1 && vK != 5) { alb = vec3(.014); spec = 0.; ao = .5; on = vec3(0.); } // vnitřní strana plechů
 
     // rozptýlené světlo: obloha shora, odraz od silnice zdola, lampy a vlastní světlomety odražené od země
     float up = N.z * .5 + .5;
@@ -275,22 +279,16 @@
 
     float F = f0 + (1. - f0) * pow(1. - nv, 5.);
     float occ = clamp(pow(nv + ao, 2.) - 1. + ao, 0., 1.);
-    c += env(R, rough) * F * spec * occ * mix(1., 1.35, uNight);
-
-    // rozsvícená světla
-    vec3 on = vec3(0.);
-    float side = smoothstep(.45, .62, abs(vL.x));
-    vec2 rim = smoothstep(.20, .02, abs(soft - .62)); // svítící obrys uvnitř světla
-    on += m1.r * vec3(1., .96, .90) * uFx.x * (.35 + 3.4 * rim.x + 3.2 * smoothstep(.80, .99, soft.x) * nv * nv) * step(0., vL.y);
-    on += m1.g * (vec3(1., .030, .018) * (uFx.x * mix(.30, 1., uNight) * (.30 + 1.9 * rim.y) + uFx.y * (2.2 + 5. * rim.y)) * side + vec3(.035, 0., 0.));
-    on += m1.g * vec3(1., .030, .018) * uFx.y * 5. * (1. - side);
-    float rev = m1.b * step(vL.y, 0.) * smoothstep(.50, .56, abs(vL.x));
-    on += rev * vec3(1., .97, .9) * uFx.z * 5.;
-    on += m1.b * (1. - rev) * step(vL.y, 0.) * vec3(.9, .95, 1.) * uFx.x * .16 * uNight;
-    c += on;
-
+    vec3 refl = env(R, rough) * F * spec * mix(1., 1.35, uNight);
+    if (vK == 1 || vK == 5) {
+      if (uMirror > .5) { o = vec4(finish(mix(alb * dif + refl, fogCol(-V), fogAmt(dist))), 1.); return; }
+      float fog = fogAmt(dist); alpha = max(alpha, F);
+      o = vec4(finish(alb * dif + refl) * (1. - fog) + tone(fogCol(-V)) * fog * alpha, alpha);
+      return;
+    }
+    c += refl * occ + on;
     c = mix(c, fogCol(-V), fogAmt(dist));
-    o = vec4(finish(c), uAlpha);
+    o = vec4(finish(c), 1.);
   }`;
 
   /* Střešní „L“: prosvětlená krabička. */
@@ -528,7 +526,7 @@
     try {
       P = {
         sky: program(SKY_VS, SKY_FS, ["aP"]), ground: program(GROUND_VS, groundFS(false), ["aP"]), decal: program(GROUND_VS, groundFS(true), ["aP"]),
-        car: program(CAR_VS, CAR_FS, ["aPos", "aNA", "aKind"]), ell: program(L_VS, L_FS, ["aPos", "aNor"]), prop: program(PROP_VS, PROP_FS, ["aPos", "aNor", "aCol"]),
+        car: program(CAR_VS, CAR_FS, ["aPos", "aNA"]), ell: program(L_VS, L_FS, ["aPos", "aNor"]), prop: program(PROP_VS, PROP_FS, ["aPos", "aNor", "aCol"]),
         card: program(CARD_VS, CARD_FS, ["aP", "aI", "aJ"]), glow: program(GLOW_VS, GLOW_FS, ["aP"])
       };
     } catch (e) { if (root.console) console.error(e); done(null); return; }
@@ -539,16 +537,24 @@
     function vao(fn) { var a = gl.createVertexArray(); gl.bindVertexArray(a); fn(); gl.bindVertexArray(null); return a; }
     var quadBuf = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     var quad = vao(function () { gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); attr(0, 2, gl.FLOAT, false, 0, 0); });
+    /* Model auta: rozdíly mezi sousedními vrcholy → polohy; indexy = jak dávno byl vrchol naposled nový (viz pack v tools/webcar.py). */
     function packed(d) {
-      var n = 0, a = vao(function () {
-        buf(bytes(d.p)); attr(0, 3, gl.SHORT, true, 6, 0);
-        buf(bytes(d.q)); attr(1, 4, gl.BYTE, true, 4, 0);
-        if (d.c) { buf(bytes(d.c)); attr(2, 1, gl.UNSIGNED_BYTE, false, 1, 0); }
-        var ix = bytes(d.i); n = ix.length / 2; buf(ix, gl.ELEMENT_ARRAY_BUFFER);
-      });
-      return { a: a, n: n, lo: d.lo, size: d.size };
+      var n = d.n, p = bytes(d.p), q = bytes(d.q), ao = bytes(d.a), kind = bytes(d.c), ix = bytes(d.i), m = ix.length / 2;
+      var out = new ArrayBuffer(n * 12), U = new Uint16Array(out), B = new Int8Array(out), I = new Uint16Array(m), i, k, acc;
+      for (k = 0; k < 3; k++) for (i = acc = 0; i < n; i++) {
+        var z = p[k * n + i] | p[(k + 3) * n + i] << 8; acc += z & 1 ? -(z + 1 >> 1) : z >> 1; U[i * 6 + k] = acc;
+      }
+      for (k = 0; k < 3; k++) for (i = acc = 0; i < n; i++) { acc = (acc + q[k * n + i]) << 24 >> 24; B[i * 12 + 8 + k] = acc; }
+      for (i = acc = 0; i < n; i++) { acc = (acc + ao[i]) & 255; B[i * 12 + 11] = acc; U[i * 6 + 3] = kind[i]; }
+      for (i = acc = 0; i < m; i++) { var v = acc - (ix[i] | ix[m + i] << 8); I[i] = v; if (v === acc) acc++; }
+      return { a: vao(function () {
+        buf(out); attr(0, 4, gl.UNSIGNED_SHORT, false, 12, 0); attr(1, 4, gl.BYTE, true, 12, 8);
+        buf(I, gl.ELEMENT_ARRAY_BUFFER);
+      }), lo: d.lo, step: d.step, count: d.count };
     }
-    var CAR = root.HOME_CAR, body = packed(CAR.body), wheel = packed(CAR.wheel);
+    var CARS = {};
+    Object.keys(root.HOME_CAR).forEach(function (k) { var c = root.HOME_CAR[k]; CARS[k] = { body: packed(c.body), wheel: packed(c.wheel), at: c.meta }; });
+    function model(c) { return CARS[c.model] || CARS.hatch; }
     function plain(m, layout) {
       var stride = layout.reduce(function (s, k) { return s + k; }, 0) * 4;
       return { n: m.i.length, a: vao(function () {
@@ -642,12 +648,12 @@
         c.fillStyle = "#fff"; c.fillRect(178, 92, 66, 266); c.fillRect(178, 296, 176, 62);
       });
     }
-    function plate() {
+    function plate(text) {
       return paper(512, 112, function (c, w, h) {
         c.fillStyle = "#f3f4f2"; c.fillRect(0, 0, w, h); c.fillStyle = "#0b4ea8"; c.fillRect(0, 0, 44, h);
         c.strokeStyle = "#1a1c20"; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
         c.fillStyle = "#fff"; c.font = "700 26px 'Special Gothic', Arial, sans-serif"; c.textAlign = "center"; c.fillText("CZ", 23, 96);
-        c.fillStyle = "#15171b"; c.font = "400 100px 'Special Gothic Condensed One', 'Arial Narrow', sans-serif"; c.fillText("L43 0050", 280, 93);
+        c.fillStyle = "#15171b"; c.font = "400 100px 'Special Gothic Condensed One', 'Arial Narrow', sans-serif"; c.fillText(text, 280, 93);
       });
     }
     function ballTex() {
@@ -666,19 +672,19 @@
     function svgImg(svg) { return loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)); }
     function onPaper(im, w, h) { return paper(w, h, function (c) { c.drawImage(im, 0, 0, w, h); }); }
 
-    var T = {}, small = Math.min(root.innerWidth, root.innerHeight) < 560, MASK = small ? 1024 : 2048;
+    var T = {};
     var fonts = document.fonts ? Promise.all(["400 100px 'Special Gothic Condensed One'", "700 100px 'Special Gothic'"].map(function (f) { return document.fonts.load(f, "Nanečisto 25").catch(function () {}); })) : Promise.resolve();
     var decalCache = {};
-    Promise.all([fonts].concat(CAR.masks.map(svgImg), Object.keys(W.signs).map(function (k) { return svgImg(W.signs[k]); }), W.treeSide.map(function (t) { return loadImg(t.i); }), W.treeTop.map(loadImg))).then(function (r) {
+    Promise.all([fonts].concat(Object.keys(W.signs).map(function (k) { return svgImg(W.signs[k]); }), W.treeSide.map(function (t) { return loadImg(t.i); }), W.treeTop.map(loadImg))).then(function (r) {
       if (disposed || lost) return;
       var i = 1;
       T.noise = noiseTex();
-      T.m0 = tex(onPaper(r[i++], MASK, MASK)); T.m1 = tex(onPaper(r[i++], MASK, MASK));
       Object.keys(W.signs).forEach(function (k) { T[k] = tex(onPaper(r[i++], 512, 512), { pre: true }); });
       T.side = W.treeSide.map(function () { var im = r[i++]; return tex(onPaper(im, 256, 256), { pre: true }); });
       T.top = W.treeTop.map(function () { var im = r[i++]; return tex(onPaper(im, 256, 256), { pre: true }); });
       T.town = tex(townSign(false), { pre: true }); T.townEnd = tex(townSign(true), { pre: true });
-      T.L = tex(lSign()); T.plate = tex(plate(), { pre: true }); T.ball = tex(ballTex(), { pre: true });
+      T.L = tex(lSign()); T.ball = tex(ballTex(), { pre: true });
+      T.plates = {}; Object.keys(CARS).forEach(function (k) { T.plates[k] = tex(plate(PLATES[k] || PLATES.hatch), { pre: true }); });
       api.ready = true; done(api);
     }).catch(function (e) { if (root.console) console.error(e); done(null); });
 
@@ -748,35 +754,42 @@
       if (c.pitch || c.roll) m = mul(m, mul(move(0, 0, .35), mul(mul(rotX(c.pitch || 0), rotY(c.roll || 0)), move(0, 0, -.35))));
       return m;
     }
-    function drawCar(c) {
-      var u = use(P.car), m = carMatrix(c), flatM = mul(move(c.x, c.y, 0), rotZ(-(c.h || 0)));
-      bind(0, T.m0, u.uMask0); bind(1, T.m1, u.uMask1);
-      gl.uniform3fv(u.uPaint, c.paint); gl.uniform4f(u.uFx, c.lights || 0, c.brake || 0, c.reverse || 0, 0); gl.uniform1f(u.uAlpha, 1);
-      gl.uniform1f(u.uWheel, 0); gl.uniformMatrix4fv(u.uM, false, m); gl.uniform3fv(u.uLo, body.lo); gl.uniform3fv(u.uSize, body.size);
-      gl.bindVertexArray(body.a); gl.vertexAttrib1f(2, 0); gl.drawElements(gl.TRIANGLES, body.n, gl.UNSIGNED_SHORT, 0);
-      gl.uniform1f(u.uWheel, 1); gl.uniform3fv(u.uLo, wheel.lo); gl.uniform3fv(u.uSize, wheel.size); gl.bindVertexArray(wheel.a);
-      var ax = CAR.axle;
+    var FLIP = scl(1); FLIP[0] = -1; // levá polovina auta je zrcadlo pravé
+    /** part 0 = všechno neprůhledné, 1 = sklo a kryty světel. */
+    function drawCar(c, part) {
+      var u = use(P.car), M = model(c), m = carMatrix(c), g = M.body, n = g.count, ax = M.at.axle;
+      function piece(mat, flip, from, cnt) {
+        if (!cnt) return;
+        gl.uniformMatrix4fv(u.uM, false, mat); gl.uniform1f(u.uFlip, flip === mirror ? 1 : -1);
+        gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, from * 2);
+      }
+      function mesh(g) { gl.uniform3fv(u.uLo, g.lo); gl.uniform1f(u.uStep, g.step); gl.bindVertexArray(g.a); }
+      gl.uniform3fv(u.uPaint, c.paint); gl.uniform4f(u.uFx, c.lights || 0, c.brake || 0, c.reverse || 0, 0);
+      mesh(g);
+      var left = mul(m, FLIP);
+      piece(m, false, part ? n[0] : 0, n[part]); piece(left, true, part ? n[0] : 0, n[part]);
+      if (part) return;
+      piece(m, false, n[0] + n[1], n[2]);
+      mesh(M.wheel);
+      var flat = mul(move(c.x, c.y, 0), rotZ(-(c.h || 0)));
       [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (k) {
-        var w = mul(flatM, move(k[0] * ax.x, k[1] * ax.y, ax.z));
+        var w = mul(flat, move(k[0] * ax[0], k[1] * ax[1], ax[2]));
         if (k[1] > 0 && c.steer) w = mul(w, rotZ(-c.steer));
         if (k[0] < 0) w = mul(w, rotZ(Math.PI));
-        w = mul(w, rotX((k[0] < 0 ? 1 : -1) * (c.spin || 0)));
-        gl.uniformMatrix4fv(u.uM, false, w); gl.drawElements(gl.TRIANGLES, wheel.n, gl.UNSIGNED_SHORT, 0);
+        piece(mul(w, rotX((k[0] < 0 ? 1 : -1) * (c.spin || 0))), false, 0, M.wheel.count[0]);
       });
-      return m;
     }
-    function plateCard(m, front) {
+    function plateCard(c, front) {
       if (mirror) return;
-      var u = use(P.card), y = front ? 2.112 : -2.112, z = front ? .468 : .695;
+      var u = use(P.card), m = carMatrix(c), at = model(c).at[front ? "plateF" : "plateR"], y = at[0] + (front ? .012 : -.012), z = at[1] - .054;
       var a = [m[4] * y + m[12] + m[8] * z, m[5] * y + m[13] + m[9] * z, m[6] * y + m[14] + m[10] * z], h = Math.atan2(m[1], m[0]) + (front ? Math.PI : 0);
       gl.vertexAttrib4f(1, a[0], a[1], a[2], .262); gl.vertexAttrib4f(2, .108, h, 1, 0);
       gl.uniform3fv(u.uCR, view.r); gl.uniform1f(u.uFlat, 0); gl.uniform1f(u.uSign, 1); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uGain, .10);
-      bind(0, T.plate, u.uTex); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      bind(0, T.plates[c.model] || T.plates.hatch, u.uTex); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    function drawL(carM) {
+    function drawL(c) {
       var L = S.L; if (!L || L.off) return;
-      var m = L.m ? L.m : mul(carM, move(0, -.12, 1.475 + LBOX[2] / 2));
-      if (!L.m && L.lift) m = mul(mul(carM, move(0, -.12, 1.475 + LBOX[2] / 2 + L.lift)), mul(rotZ(L.yaw || 0), scl(L.k || 1)));
+      var m = L.m ? L.m : mul(carMatrix(c), move(0, -.12, model(c).at.roof[0] + LBOX[2] / 2));
       var u = use(P.ell); gl.uniformMatrix4fv(u.uM, false, m); gl.uniform3fv(u.uBox, LBOX); gl.uniform1f(u.uGlow, L.glow);
       bind(0, T.L, u.uTex); gl.bindVertexArray(ell.a); gl.drawElements(gl.TRIANGLES, ell.n, gl.UNSIGNED_SHORT, 0);
       S.Lm = m;
@@ -817,15 +830,15 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.bindVertexArray(quad);
       S.cars.forEach(function (c) {
         if (c.vis === 0) return;
-        var s = Math.sin(c.h || 0), k = Math.cos(c.h || 0), dx = e[0] - c.x, dy = e[1] - c.y, d = Math.hypot(dx, dy, e[2] - .7) || 1;
+        var H = model(c).at.head, R = model(c).at.tail, s = Math.sin(c.h || 0), k = Math.cos(c.h || 0), dx = e[0] - c.x, dy = e[1] - c.y, d = Math.hypot(dx, dy, e[2] - .7) || 1;
         var front = (dx * s + dy * k) / d;
         function at(x, y, z) { return [c.x + x * k + y * s, c.y - x * s + y * k, z]; }
         [-1, 1].forEach(function (g) {
-          if (front > 0 && c.lights) { var a = Math.pow(front, 2.2); glow(u, at(g * .70, 1.98, .73), .35 + 1.0 * a, [1, .93, .80], c.lights * a * .62 * nf, 1.1); glow(u, at(g * .70, 1.98, .73), 3.4 * a, [.72, .82, 1], c.lights * a * .13 * S.night, 0); }
+          if (front > 0 && c.lights) { var a = Math.pow(front, 2.2); glow(u, at(g * H[0], H[1], H[2]), .35 + 1.0 * a, [1, .93, .80], c.lights * a * .62 * nf, 1.1); glow(u, at(g * H[0], H[1], H[2]), 3.4 * a, [.72, .82, 1], c.lights * a * .13 * S.night, 0); }
           if (front < 0) {
             var b = Math.pow(-front, 1.1), t = (c.lights || 0) * .20 * S.night + (c.brake || 0) * .75;
-            glow(u, at(g * .77, -2.05, .87), .42 + .75 * (c.brake || 0), [1, .06, .035], t * b * nf, .35);
-            if (c.reverse) glow(u, at(g * .63, -2.08, .82), .45, [1, .95, .88], c.reverse * b * .7 * nf, .8);
+            glow(u, at(g * R[0], R[1], R[2]), .42 + .75 * (c.brake || 0), [1, .06, .035], t * b * nf, .35);
+            if (c.reverse) glow(u, at(g * R[0] * .8, R[1] - .02, R[2] - .03), .45, [1, .95, .88], c.reverse * b * .7 * nf, .8);
           }
         });
       });
@@ -843,11 +856,14 @@
       S.Lm = null;
       S.cars.forEach(function (c, i) {
         if (c.vis === 0) return;
-        var m = drawCar(c);
-        plateCard(m, true); plateCard(m, false);
-        if (i === 0) drawL(m);
+        drawCar(c, 0);
+        plateCard(c, true); plateCard(c, false);
+        if (i === 0) drawL(c);
       });
       drawProps(); drawCards();
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      S.cars.forEach(function (c) { if (c.vis !== 0) drawCar(c, 1); });
+      gl.disable(gl.BLEND);
     }
 
     /** Textura nápisu na vozovce; vytvoří se při prvním použití. */
