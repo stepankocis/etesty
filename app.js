@@ -356,11 +356,20 @@
   function learnSign() {
     return guideSign("brown", "Učení", "Pravidla, značky a situace s ukázkami, které jde ovládat", [String(learnTopics().length), "témat"], function () { go("learn"); });
   }
-  function mistakesSign() {
+  /** after() se zavolá po vymazání chyb. */
+  function mistakesSign(after) {
     var wrong = mistakesPool();
-    return guideSign("yellow back", "Chybné otázky", wrong.length ? "Vraťte se k tomu, co naposledy nevyšlo" : "Zatím žádné. Co zkazíte, objeví se tady.",
+    var li = guideSign("yellow back", "Chybné otázky", wrong.length ? "Vraťte se k tomu, co naposledy nevyšlo" : "Zatím žádné. Co zkazíte, objeví se tady.",
       wrong.length ? [fmtNum(wrong.length), plural(wrong.length, "otázka", "otázky", "otázek")] : null,
       function () { startPractice(L.shuffle(mistakesPool()), "Chybné otázky", "mistakes"); }, !wrong.length);
+    if (wrong.length) li.appendChild(h("button", { type: "button", class: "gs-plate", text: "Vymazat chybné otázky", onclick: function () {
+      if (!window.confirm("Vymazat seznam chybných otázek pro skupinu " + group + "? Úspěšnost a uložené zkoušky zůstanou.")) return;
+      L.clearMistakes(stats, wrong); saveStats();
+      var guide = li.parentNode;
+      after();
+      guide.querySelector("button").focus({ preventScroll: true }); // tlačítko zmizelo, fokus zůstane v rozcestníku
+    } }));
+    return li;
   }
 
   /** Blok na konci úvodní stránky: skupina a rozcestník. */
@@ -371,7 +380,7 @@
       var qs = pool();
       append(guide, [examSign(),
         guideSign("blue", "Procvičování", "Po okruzích, s okamžitou kontrolou", [fmtNum(qs.length), plural(qs.length, "otázka", "otázky", "otázek")], function () { go("tests"); }),
-        learnSign(), mistakesPool().length ? mistakesSign() : null]);
+        learnSign(), mistakesPool().length ? mistakesSign(fill) : null]);
     }
     fill();
     return h("section", { class: "start wrap-wide" },
@@ -407,7 +416,7 @@
     }
     function fill() {
       var qs = pool(), rows = L.sectionStats(qs, stats), R = 0, W = 0, seen = 0;
-      clear(guide); append(guide, [examSign(), mistakesSign(), learnSign()]);
+      clear(guide); append(guide, [examSign(), mistakesSign(fill), learnSign()]);
       clear(list);
       rows.forEach(function (x) { R += x.right; W += x.wrong; seen += x.seen; });
       list.appendChild(row("Všechny okruhy", "", seen, qs.length, R + W ? R / (R + W) : null));

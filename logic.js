@@ -105,14 +105,14 @@
 
   /* ---------- Statistiky: { id: { r, w, lr, lw, p } } ----------
    * p = { answerId: kolikrát } – které špatné odpovědi uživatel zvolil. Starší uložená data p nemají,
-   * takže součet v p může být menší než w. */
+   * takže součet v p může být menší než w. Volitelné c = lw v okamžiku, kdy uživatel chybu vymazal ze seznamu. */
 
   function record(stats, id, isRight, now, pick) {
     var s = stats[id] || (stats[id] = { r: 0, w: 0, lr: 0, lw: 0 });
     var t = now || Date.now();
     if (isRight) { s.r++; s.lr = Math.max(t, (s.lw || 0) + 1); }
     else {
-      s.w++; s.lw = Math.max(t, (s.lr || 0) + 1);
+      s.w++; s.lw = Math.max(t, (s.lr || 0) + 1, (s.c || 0) + 1);
       if (pick != null) { if (!s.p) s.p = {}; s.p[pick] = (s.p[pick] || 0) + 1; }
     }
     return s;
@@ -133,8 +133,16 @@
   /** Vrací nové pole; nejstarší zkoušky nad limit zahodí. */
   function addExam(exams, rec) { return exams.concat([rec]).slice(-EXAMS_KEPT); }
 
-  /** Chybná = naposledy zodpovězena špatně (špatně později než správně). */
-  function isMistake(s) { return !!s && (s.lw || 0) > (s.lr || 0); }
+  /** Naposledy zodpovězena špatně (špatně později než správně). */
+  function lastWrong(s) { return !!s && (s.lw || 0) > (s.lr || 0); }
+
+  /** V seznamu chybných = naposledy špatně a uživatel ji od té doby nevymazal. */
+  function isMistake(s) { return lastWrong(s) && s.lw > (s.c || 0); }
+
+  /** Vyprázdní seznam chybných pro dané otázky; počty odpovědí (úspěšnost) zůstanou. */
+  function clearMistakes(stats, list) {
+    list.forEach(function (q) { var s = stats[q.id]; if (isMistake(s)) s.c = s.lw; });
+  }
 
   function sectionStats(list, stats) {
     return EXAM_PLAN.map(function (p) {
@@ -223,6 +231,11 @@
     record(st, 1, false, 100); record(st, 1, true, 100);
     record(st, 2, true, 50); record(st, 2, false, 60);
     check("„Chybné otázky“: špatně později než správně", !isMistake(st[1]) && isMistake(st[2]));
+    record(st, 3, false, 60);
+    clearMistakes(st, [{ id: 1 }, { id: 2 }, { id: 4 }]);
+    check("Vymazání chyb: jen vybrané otázky, počty zůstanou", !isMistake(st[2]) && isMistake(st[3]) && st[2].r === 1 && st[2].w === 1 && !st[4]);
+    record(st, 2, false, 60);
+    check("Vymazaná otázka se po nové chybě vrátí", isMistake(st[2]));
 
     check("Hledání ignoruje diakritiku", normalize("Řidič NA křižovatce") === "ridic na krizovatce");
 
@@ -234,7 +247,7 @@
     EXAM_PASS_POINTS: EXAM_PASS_POINTS, EXAM_SECONDS: EXAM_SECONDS,
     shortScope: shortScope, shuffle: shuffle, answerOrder: answerOrder, questionsForGroup: questionsForGroup,
     buildExam: buildExam, examMaxPoints: examMaxPoints, scoreExam: scoreExam, normalize: normalize, search: search,
-    record: record, examRecord: examRecord, addExam: addExam, EXAMS_KEPT: EXAMS_KEPT, isMistake: isMistake, sectionStats: sectionStats, selfTest: selfTest
+    record: record, examRecord: examRecord, addExam: addExam, EXAMS_KEPT: EXAMS_KEPT, isMistake: isMistake, lastWrong: lastWrong, clearMistakes: clearMistakes, sectionStats: sectionStats, selfTest: selfTest
   };
   root.EtLogic = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
