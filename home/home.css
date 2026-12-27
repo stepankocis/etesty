@@ -1,7 +1,9 @@
 /* Úvodní stránka: jízda obcí Nanečisto. 3D obraz je přilepený za textem, kapitoly se posouvají normálně. */
 .drive { --d-ink: #101f30; --d-muted: #33475c; --d-veil: 226, 235, 241; position: relative; color: var(--d-ink); background: linear-gradient(#b9d0e0, #dbe6ec 48%, #7d8b8f 62%, #59656d); }
 [data-theme="dark"] .drive { --d-ink: #fff; --d-muted: #cfdcf0; --d-veil: 5, 16, 40; background: linear-gradient(#0a2150, #1d4c8f 50%, #14263f 56%, #0c1524); }
-.drive-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden; }
+.drive-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+/* Překrytí patří kapitole, ne obrazu: se záporným spodním okrajem by obraz přečníval pod konec .drive přes další obsah */
+.drive-stage + .ch { margin-top: -100vh; margin-top: -100lvh; }
 .drive-canvas { display: block; width: 100%; height: 100%; opacity: 1; transition: opacity .5s; }
 .drive.is-loading .drive-canvas { opacity: 0; }
 /* Závoj mlhy pod textem; kapitola se značkou ho na mobilu nepotřebuje nahoře */
