@@ -158,7 +158,7 @@
     if (pick === null) notes.push("Uživatel na otázku ve zkoušce neodpověděl.");
     if (!inExam || s.r + s.w > 1) {
       notes.push("Dosud celkem: " + s.r + "× správně, " + s.w + "× špatně" +
-        (s.r + s.w ? "; naposledy " + (L.isMistake(s) ? "špatně " + fmtDate(s.lw) : "správně " + fmtDate(s.lr)) : "") + ".");
+        (s.r + s.w ? "; naposledy " + (L.lastWrong(s) ? "špatně " + fmtDate(s.lw) : "správně " + fmtDate(s.lr)) : "") + ".");
       var unknown = s.w - sumPicks(s);
       if (unknown > 0) notes.push("U " + plural(unknown, "chyby", "chyb", "chyb") + " není zaznamenáno, kterou odpověď uživatel zvolil.");
     }
@@ -272,7 +272,7 @@
     var st = o.stats || {};
     return L.questionsForGroup(o.all, o.group).filter(function (q) { return st[q.id] && st[q.id].w; }).sort(function (a, b) {
       var x = st[a.id], y = st[b.id];
-      return L.isMistake(y) - L.isMistake(x) || y.w - x.w || y.lw - x.lw;
+      return L.lastWrong(y) - L.lastWrong(x) || y.w - x.w || y.lw - x.lw;
     });
   }
 
@@ -280,7 +280,7 @@
   function all(o) {
     var ctx = makeCtx(o, o.group), now = o.now || Date.now();
     var wrong = wrongQuestions(o), list = wrong.slice(0, MAX_QUESTIONS), rest = wrong.slice(MAX_QUESTIONS);
-    var t = tally(ctx.pool, ctx.stats), open = wrong.filter(function (q) { return L.isMistake(ctx.stats[q.id]); }).length;
+    var t = tally(ctx.pool, ctx.stats), open = wrong.filter(function (q) { return L.lastWrong(ctx.stats[q.id]); }).length;
     var exams = (o.exams || []).filter(function (e) { return e.g === o.group; });
 
     var parts = intro(o.group, o.mediaUrl).concat([

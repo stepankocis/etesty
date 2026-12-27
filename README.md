@@ -84,7 +84,7 @@ Browser support: AVIF images need Safari 16.4+ (2023), Chrome 85+ or Firefox 93+
 - **Skupina oprávnění** A, B, BE, C, CE, D or DE. The site remembers your choice and filters the questions by it.
 - **Procvičování:** by section or across all sections, in random order or in order, with instant feedback.
 - **Zkouška nanečisto:** 25 questions, 30 minutes, 50 points, pass at 43 or more. Questions are drawn per section the same way as the real test. You get no feedback during the test, and it submits automatically when time runs out. Afterwards you see a full review.
-- **Chybné otázky:** questions you last answered wrong.
+- **Chybné otázky:** questions you last answered wrong. "Vymazat chybné otázky" under the sign empties the list for the chosen group and keeps your success rate, saved exams and AI export.
 - **Úspěšnost podle okruhů**, plus a button to reset the statistics. Statistics live in `localStorage` in your browser only.
 - **Hledání** in questions and answers. Diacritics don't matter.
 - **Učení:** 59 topics across the seven test sections. Each has a short explanation, the relevant § of the law, custom interactive diagrams (right-of-way trainer, stopping distance, lights, signs, first aid…), sample questions and a "Procvičit téma" button. The overview puts your weakest topics first. In practice and in the exam review, every question has a "Proč? → téma" link.
@@ -119,7 +119,7 @@ The text is `setup()` in `export.js`. It takes the exam numbers from `logic.js` 
 
 | Key | Content |
 |---|---|
-| `etesty.stats.v1` | `{ questionId: { r, w, lr, lw, p } }`: right and wrong counts, last times, and `p` = `{ answerId: count }` of the wrong answers picked. Data saved before `p` existed still works; the export says for how many mistakes the picked answer is unknown. |
+| `etesty.stats.v1` | `{ questionId: { r, w, lr, lw, p, c } }`: right and wrong counts, last times, `c` = the `lw` value when the mistake was cleared from the list (only if it was), and `p` = `{ answerId: count }` of the wrong answers picked. Data saved before `p` existed still works; the export says for how many mistakes the picked answer is unknown. |
 | `etesty.exams.v1` | the last 20 exams: `{ t, g, u, to, p, q }` = time, group, seconds used, timed out, points, `[[questionId, answerId or null], …]` |
 
 ## Checks
